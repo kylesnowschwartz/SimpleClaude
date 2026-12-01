@@ -42,7 +42,7 @@ const FRAME_PADDING = 1
 const ELLIPSIS = '…'
 
 // Change a tag when its value's fields change: it declines what an earlier version stored.
-const HELD_CALLS = atom({ plugin: 'sc-mods', key: 'heldCalls' } as const, [], { shape: 'held-calls-4' })
+const HELD_CALLS = atom({ plugin: 'sc-mods', key: 'heldCalls' } as const, [], { shape: 'held-calls-5' })
 export const NEW_VIEW: DrawerView = { isOn: true, isOpen: false, isSetByHand: false, scope: 'turn', expanded: [] }
 const DRAWER_VIEW = atom({ plugin: 'sc-mods', key: 'drawerView' } as const, NEW_VIEW, { shape: 'drawer-view-2' })
 /** The time a running card's elapsed seconds count to, moved on each second while a call runs. */
@@ -96,8 +96,8 @@ export function endingOf(ran: ToolCallResult, hasRun = true): CallEnding {
 export type CallEnding = { status: HeldCallStatus; text: string; backgroundTaskId?: string }
 
 /** A new running call, as the drawer keeps it. */
-export function startedCall(id: string, command: string, promptId: string | undefined, startedAt: number): HeldCall {
-  return { id, promptId: promptId ?? '', command: fit(cleanText(command), MAX_COMMAND_CHARS), status: 'running', startedAt, durationMs: 0, output: [], outputLineCount: 0, backgroundTaskId: '' }
+export function startedCall(id: string, command: string, promptId: string | undefined, startedAt: number, description = ''): HeldCall {
+  return { id, promptId: promptId ?? '', command: fit(cleanText(command), MAX_COMMAND_CHARS), description: fit(cleanText(description.trim().split('\n')[0] ?? '').trim(), MAX_COMMAND_CHARS), status: 'running', startedAt, durationMs: 0, output: [], outputLineCount: 0, backgroundTaskId: '' }
 }
 
 /** The calls with one more, the oldest dropped past MAX_HELD_CALLS. */
@@ -137,6 +137,9 @@ export function listedTurn(calls: readonly HeldCall[], turn: TurnOn | undefined,
   return turn
 }
 
+/** A call's one-line name: its description, or the first line of its command when it has none. */
+export const callLabel = (call: HeldCall): string => call.description !== '' ? call.description : (call.command.split('\n')[0] ?? '')
+
 /** `Tool Usage (2 done · 1 failed · 1 declined · 1 running · bash)`, each count shown only when above 0; `Tool Usage (no commands · bash)` for none. `listedNumber` names the turn the calls ran under when it is not the arrows' turn: `Tool Usage (9 done · bash · turn 3)`. */
 export function summaryText(calls: readonly HeldCall[], listedNumber?: number): string {
   const count = (status: HeldCallStatus) => calls.filter(call => call.status === status).length
@@ -158,7 +161,7 @@ export function summaryText(calls: readonly HeldCall[], listedNumber?: number): 
 export function runningText(calls: readonly HeldCall[], now: number): string | undefined {
   const call = calls.findLast(one => one.status === 'running')
   if (call === undefined) return undefined
-  return `${call.command.split('\n')[0] ?? ''} ${secondsSince(call.startedAt, now)}`
+  return `${callLabel(call)} ${secondsSince(call.startedAt, now)}`
 }
 
 const secondsSince = (startedAt: number, now: number) => `${Math.max(0, Math.floor((now - startedAt) / 1000))}s`
@@ -243,7 +246,7 @@ export function cardParts(call: HeldCall, isExpanded: boolean, now: number, widt
   const mark = STATUS_MARK[call.status]
   const head = time === '' ? ` ${TOOL_ICON}  ` : ` ${TOOL_ICON}  ${time}  `
   const prefix = caret + mark + head
-  const command = shellTokens(call.command.split('\n')[0] ?? '')
+  const command: ShellToken[] = call.description !== '' ? [{ text: call.description, role: 'plain' }] : shellTokens(callLabel(call))
   if (cells(prefix) + tokenCells(command) <= width) return { caret, mark, head, command }
   if (cells(prefix) < width) return { caret, mark, head, command: fitTokens(command, width - cells(prefix)) }
   const cut = fit(prefix, width)
@@ -417,8 +420,9 @@ export function restoredCalls(messages: readonly PastMessage[], promptIds: Reado
     for (const use of message.toolUses) {
       if (use.tool !== DRAWER_TOOL || use.text === undefined || held.has(use.tool_use_id)) continue
       const command = typeof use.input.command === 'string' ? use.input.command : ''
+      const description = typeof use.input.description === 'string' ? use.input.description : ''
       const ran = (use.isError ? { isError: true, result: undefined, text: use.text } : { result: use.result }) as ToolCallResult
-      calls.push(endedCall(startedCall(use.tool_use_id, command, promptId, 0), endingOf(ran), 0))
+      calls.push(endedCall(startedCall(use.tool_use_id, command, promptId, 0, description), endingOf(ran), 0))
     }
   }
   return calls.map(call => ({ ...call, durationMs: -1 }))
@@ -477,10 +481,10 @@ function logQuietly($: EngineInterface, what: string, error: unknown) {
 }
 
 /** Keeps a call that starts: it joins the drawer, which opens at a new prompt's first call, and the clock ticks while it runs. */
-async function noteStart($: EngineInterface, trail: PromptTrail, id: string, command: string) {
+async function noteStart($: EngineInterface, trail: PromptTrail, id: string, command: string, description: string) {
   const startedAt = await $.clock.now()
   const promptId = newestPromptId(trail)
-  const call = startedCall(id, command, promptId, startedAt)
+  const call = startedCall(id, command, promptId, startedAt, description)
   let isFirst = false
   await update($, HELD_CALLS, calls => {
     isFirst = isFirstOfTurn(calls, promptId)
@@ -516,12 +520,12 @@ export function prunedView(view: DrawerView, calls: readonly HeldCall[]): Drawer
  * the run and after it is guarded apart, a failure there only logged, and
  * `run` is called exactly once.
  */
-async function record($: EngineInterface, trail: PromptTrail, id: string, command: string, run: () => Promise<ToolCallResult>) {
+async function record($: EngineInterface, trail: PromptTrail, id: string, command: string, description: string, run: () => Promise<ToolCallResult>) {
   const underWay = { hasRun: false }
   const startedIn = conversation
   callsUnderWay.set(id, underWay)
   try {
-    await noteStart($, trail, id, command)
+    await noteStart($, trail, id, command, description)
   } catch (error) {
     logQuietly($, 'keep a starting command', error)
   }
@@ -634,7 +638,7 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
 
   on('tool.call', { tool: DRAWER_TOOL }, async ($, e, next) => {
     if (e.tool !== DRAWER_TOOL || e.agentId !== undefined) return next(e)
-    return record($, trail, e.tool_use_id, e.command, () => next(e))
+    return record($, trail, e.tool_use_id, e.command, e.description ?? '', () => next(e))
   })
 
   on('command.run', { command: COMMAND_NAME }, async ($, e) => {

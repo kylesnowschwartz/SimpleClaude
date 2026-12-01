@@ -726,6 +726,28 @@ test('durationText and cardText', () => {
   expect(cardText(done, false, 0, 15)).toBe('▸ ✓ 󰯠  0.4s  g…')
 })
 
+test('a card shows its description in place of the command, and the command when it has none', () => {
+  const described = call({ ...startedCall('c1', 'git status --short', 'p1', 0, '  Show working tree status\nand more  '), status: 'done', durationMs: 400 })
+  expect(described.description).toBe('Show working tree status')
+  expect(cardText(described, false, 0, 80)).toBe('▸ ✓ 󰯠  0.4s  Show working tree status')
+  expect(cardText(described, true, 0, 80)).toBe('▾ ✓ 󰯠  0.4s  Show working tree status')
+  expect(cardText(described, false, 0, 17)).toBe('▸ ✓ 󰯠  0.4s  Sho…')
+  expect(cardBody(described, 80).commandRows).toEqual(['git status --short'])
+  expect(cardText(call({ status: 'done', durationMs: 400, description: '' }), false, 0, 80)).toBe('▸ ✓ 󰯠  0.4s  ls -la')
+  expect(runningText([call({ ...described, status: 'running', startedAt: 0 })], 2_000)).toBe('Show working tree status 2s')
+})
+
+test('a live call keeps its description', async ($, on) => {
+  const world = session(on)
+  await prompt($, 'p1')
+  const running = { running: $.tool.call({ tool: 'Bash', tool_use_id: 'c1', command: 'ls', description: 'List files' }) }
+  await world.clock.advance(0)
+  const band = await mountBand($)
+  await finishCall(world, running, 'c1')
+  expect((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label).toBe('▸ ✓ 󰯠  0.0s  List files')
+  await band.unmount()
+})
+
 test('cardBody shows the last lines with a note of the earlier ones', () => {
   const lines = Array.from({ length: 40 }, (_, n) => `l${n}`)
   const body = cardBody(call({ output: lines, outputLineCount: 240 }), 80)
@@ -988,13 +1010,13 @@ test('a switch kept off from an earlier session holds at start', async ($, on) =
 
 // --- Past commands read back -------------------------------------------------
 
-const use = (id: string, command: string, outcome: { result?: unknown; text?: string; isError?: true }) => ({ tool_use_id: id, tool: 'Bash', input: { command }, ...outcome })
+const use = (id: string, command: string, outcome: { result?: unknown; text?: string; isError?: true }, description?: string) => ({ tool_use_id: id, tool: 'Bash', input: { command, description }, ...outcome })
 const PAST = [
   { role: 'user', uuid: 'p1', text: 'go', toolUses: [] },
   { role: 'assistant', uuid: 'a1', text: '', toolUses: [use('old1', 'ls', { result: { stdout: 'a\n', stderr: '' }, text: 'a' }), { tool_use_id: 'r1', tool: 'Read', input: {}, text: 'x' }] },
   { role: 'user', uuid: 'n1', text: 'notice', toolUses: [] },
   { role: 'user', uuid: 'p2', text: 'again', toolUses: [] },
-  { role: 'assistant', uuid: 'a2', text: '', toolUses: [use('old2', 'false', { text: 'Exit code 1', isError: true }), use('live', 'sleep 9', {})] },
+  { role: 'assistant', uuid: 'a2', text: '', toolUses: [use('old2', 'false', { text: 'Exit code 1', isError: true }, 'Fail on purpose\nsecond line'), use('live', 'sleep 9', {})] },
 ]
 
 test('restoredCalls takes the finished shell commands under their prompts', () => {
@@ -1006,6 +1028,9 @@ test('restoredCalls takes the finished shell commands under their prompts', () =
   expect(calls[0]?.output).toEqual(['a'])
   expect(restoredCalls(PAST, new Set(['p1', 'p2']), new Set(['old1'])).map(one => one.id)).toEqual(['old2'])
   expect(cardText(calls[0] as HeldCall, false, 0, 80)).toBe('▸ ✓ 󰯠  ls')
+  expect(calls[0]?.description).toBe('')
+  expect(calls[1]?.description).toBe('Fail on purpose')
+  expect(cardText(calls[1] as HeldCall, false, 0, 80)).toBe('▸ ✗ 󰯠  Fail on purpose')
 })
 
 test('at session start the past shell commands join the drawer and their rows leave', async ($, on) => {

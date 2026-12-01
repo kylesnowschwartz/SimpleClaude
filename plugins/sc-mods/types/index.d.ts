@@ -25,12 +25,16 @@ export type HeldCallStatus = 'running' | 'done' | 'error' | 'declined' | 'interr
  * text), each cut to a length; `outputLineCount` counts every line the call
  * printed. `backgroundTaskId` names the background task a call moved to, or
  * is ''. `durationMs` is 0 while it runs, and -1 for a call read back from
- * the conversation, whose timing is not stored.
+ * the conversation, whose timing is not stored. `description` is the first
+ * line of the call's plain-language description, or '' when it has none; a
+ * collapsed card shows it in place of the command, and an open card still
+ * shows the full command.
  */
 export type HeldCall = {
   id: string
   promptId: string
   command: string
+  description: string
   status: HeldCallStatus
   startedAt: number
   durationMs: number
