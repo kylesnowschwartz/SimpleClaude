@@ -138,14 +138,17 @@ export function shellTokens(line: string): ShellToken[] {
   return tokens
 }
 
+/** A coloured part of a line: its text and a role whose `plain` draws as the line around it. */
+export type RoleToken = { text: string; role: string }
+
 /** The cells the parts take together. */
-export const tokenCells = (tokens: readonly ShellToken[]) => tokens.reduce((sum, token) => sum + cells(token.text), 0)
+export const tokenCells = (tokens: readonly RoleToken[]) => tokens.reduce((sum, token) => sum + cells(token.text), 0)
 
 /** The parts cut to `width` cells together, the last cell a plain `…` when cut. */
-export function fitTokens(tokens: readonly ShellToken[], width: number): ShellToken[] {
+export function fitTokens<T extends RoleToken>(tokens: readonly T[], width: number): T[] {
   if (width <= 0) return []
   if (tokenCells(tokens) <= width) return [...tokens]
-  const kept: ShellToken[] = []
+  const kept: T[] = []
   let left = width - 1
   for (const token of tokens) {
     const size = cells(token.text)
@@ -155,9 +158,10 @@ export function fitTokens(tokens: readonly ShellToken[], width: number): ShellTo
       continue
     }
     const part = headOf(token.text, left)
-    if (part !== '') kept.push({ text: part, role: token.role })
+    if (part !== '') kept.push({ ...token, text: part })
     break
   }
-  kept.push({ text: ELLIPSIS, role: 'plain' })
+  // The `…` keeps the parts' other fields, so it stays the same kind of part.
+  kept.push({ ...tokens[0]!, text: ELLIPSIS, role: 'plain' })
   return kept
 }

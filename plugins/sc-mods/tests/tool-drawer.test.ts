@@ -934,6 +934,37 @@ test('a card shows the shell icon on each card, one cell wide, its command colou
   expect(parts.head).toBe(` ${TOOL_ICON}  0.0s  `)
   expect(parts.command.map(token => [token.text, token.role])).toEqual([['pwd', 'command'], [' ', 'plain'], ['&&', 'operator'], [' ', 'plain'], ['ls', 'command']])
   expect(cardText(call({ status: 'done', durationMs: 0, command: 'pwd && ls' }), false, 0, 40)).toBe(`▸ ✓ ${TOOL_ICON}  0.0s  pwd && ls`)
+  expect(parts.command.every(token => token.kind === 'shell')).toBe(true)
+})
+
+test('a card colours its description\'s words by what they tell the reader', () => {
+  const described = call({ status: 'done', durationMs: 0, description: 'Delete stale files in src/cache with rg' })
+  const parts = cardParts(described, false, 0, 80)
+  expect(parts.command.every(token => token.kind === 'sentence')).toBe(true)
+  expect(parts.command.map(token => token.text).join('')).toBe('Delete stale files in src/cache with rg')
+  expect(parts.command).toContainEqual({ text: 'src/cache', kind: 'sentence', role: 'path' })
+  expect(parts.command).toContainEqual({ text: 'rg', kind: 'sentence', role: 'command' })
+  expect(cardText(described, false, 0, 80)).toBe(`▸ ✓ ${TOOL_ICON}  0.0s  Delete stale files in src/cache with rg`)
+})
+
+test('a coloured description is cut to the row with a plain …', () => {
+  const described = call({ status: 'done', durationMs: 0, description: 'Delete stale files in src/cache with rg' })
+  const parts = cardParts(described, false, 0, 30)
+  expect(cardText(described, false, 0, 30)).toBe(`▸ ✓ ${TOOL_ICON}  0.0s  Delete stale fil…`)
+  expect(parts.command.at(-1)).toEqual({ text: '…', kind: 'sentence', role: 'plain' })
+})
+
+test('the drawer draws a description\'s words in their role styles', async ($, on) => {
+  const world = session(on)
+  await prompt($, 'p1')
+  const running = { running: $.tool.call({ tool: 'Bash', tool_use_id: 'c1', command: 'rg -l x src', description: 'Search src/hooks with rg' }) }
+  await world.clock.advance(0)
+  const band = await mountBand($)
+  await finishCall(world, running, 'c1')
+  expect((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label).toBe('▸ ✓ 󰯠  0.0s  Search src/hooks with rg')
+  expect(await band.find({ type: 'Text', text: 'src/hooks' })).toMatchObject({ props: { color: 'ide' } })
+  expect(await band.find({ type: 'Text', text: 'rg' })).toMatchObject({ props: { color: 'suggestion' } })
+  await band.unmount()
 })
 
 test('a click on an open card\'s side bar collapses it; its text is no button; the copy button still copies', async ($, on) => {

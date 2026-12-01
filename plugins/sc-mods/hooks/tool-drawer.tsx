@@ -4,7 +4,8 @@ import type { DrawerScope, DrawerView, HeldCall, HeldCallStatus } from '../types
 import { rowsOf } from './band-rows'
 import { cells, cleanLine, cleanText, fit, headOf } from './drawer-text'
 import { outputLanguage, type OutputLanguage } from './output-language'
-import { fitTokens, isDimRole, SHELL_ROLE_COLOR, shellTokens, tokenCells, type ShellToken } from './shell-colors'
+import { sentenceRoles, type SentenceRole } from './sentence-roles'
+import { fitTokens, isDimRole, SHELL_ROLE_COLOR, shellTokens, tokenCells, type ShellRole } from './shell-colors'
 import { ARROW_CELLS, ARROWS_COLUMN, newestPromptId, promptArrows, readStoredPrompts, readTurnOn, type PromptTrail, type TurnOn } from './prompt-jump'
 
 /** The one tool whose calls the drawer holds. */
@@ -221,7 +222,30 @@ export const markStyle = (status: HeldCallStatus): { color?: string; dimColor?: 
   status === 'error' ? { color: ERROR_COLOR } : status === 'declined' || status === 'interrupted' || status === 'background' ? { dimColor: true } : {}
 
 /** A card's line in its drawn parts: the caret and a space, the status mark, the icon and time, and the command's coloured first line. */
-export type CardParts = { caret: string; mark: string; head: string; command: ShellToken[] }
+export type CardParts = { caret: string; mark: string; head: string; command: RowToken[] }
+
+/** A part of a card's line: a word of a shell command by what it does, or of a description by what it tells the reader. */
+export type RowToken = { text: string; kind: 'shell'; role: ShellRole } | { text: string; kind: 'sentence'; role: SentenceRole }
+
+/** How a description's role draws: a theme colour and a weight or slant; `plain` draws as the line around it. */
+export const SENTENCE_ROLE_STYLE: Record<Exclude<SentenceRole, 'plain'>, { color: string; weight?: 'bold'; italic?: boolean }> = {
+  heading: { color: 'claude', weight: 'bold' },
+  path: { color: 'ide' },
+  symbol: { color: 'merged' },
+  command: { color: 'suggestion' },
+  metric: { color: 'bashBorder' },
+  focus: { color: 'planMode' },
+  action: { color: 'success' },
+  pivot: { color: 'warning', weight: 'bold' },
+  risk: { color: 'error', weight: 'bold' },
+  question: { color: 'subtle', italic: true },
+}
+
+/** A card's label in parts: a description by what its words tell the reader, else the command by what its words do. */
+export function rowTokens(call: HeldCall): RowToken[] {
+  if (call.description !== '') return sentenceRoles(call.description).map(span => ({ text: span.text, kind: 'sentence', role: span.role }))
+  return shellTokens(callLabel(call)).map(token => ({ text: token.text, kind: 'shell', role: token.role }))
+}
 
 /** A card's time: its seconds so far while running, its duration once ended, empty when unknown or in the background. */
 export function elapsedText(call: HeldCall, now: number): string {
@@ -246,7 +270,7 @@ export function cardParts(call: HeldCall, isExpanded: boolean, now: number, widt
   const mark = STATUS_MARK[call.status]
   const head = time === '' ? ` ${TOOL_ICON}  ` : ` ${TOOL_ICON}  ${time}  `
   const prefix = caret + mark + head
-  const command: ShellToken[] = call.description !== '' ? [{ text: call.description, role: 'plain' }] : shellTokens(callLabel(call))
+  const command = rowTokens(call)
   if (cells(prefix) + tokenCells(command) <= width) return { caret, mark, head, command }
   if (cells(prefix) < width) return { caret, mark, head, command: fitTokens(command, width - cells(prefix)) }
   const cut = fit(prefix, width)
@@ -894,9 +918,14 @@ export function outputBlocks(lines: readonly string[], language: OutputLanguage 
   return blocks
 }
 
-/** A command's parts as coloured Text spans, each taking `hover`'s one colour while its row is under the pointer. */
-function tokenSpans(Text: ElementConstructor<TextProps>, tokens: readonly ShellToken[], hover: TextHoverProps) {
+/** A card's label parts as styled Text spans, each taking `hover`'s one colour while its row is under the pointer. */
+function tokenSpans(Text: ElementConstructor<TextProps>, tokens: readonly RowToken[], hover: TextHoverProps) {
   return tokens.map(token => {
+    if (token.kind === 'sentence') {
+      if (token.role === 'plain') return token.text
+      const style = SENTENCE_ROLE_STYLE[token.role]
+      return <Text color={style.color} weight={style.weight} italic={style.italic} hover={hover}>{token.text}</Text>
+    }
     const color = SHELL_ROLE_COLOR[token.role]
     if (color !== undefined) return <Text color={color} hover={hover}>{token.text}</Text>
     if (isDimRole(token.role)) return <Text dimColor hover={hover}>{token.text}</Text>
