@@ -154,7 +154,7 @@ test('a state diagram is drawn both ways in the dark theme, and the record keeps
   expect(answer.result).toBe(`Drew the diagram inline (as written: top to bottom; also left to right). PNG: ${CACHE}/${CALL_ID}-0.png`)
   expect(renders.map(render => render.stdin)).toEqual([STATE, 'stateDiagram-v2\n  direction LR\n  A --> A: again\n  A --> B'])
   expect(renders[0]?.argv.slice(1)).toEqual([
-    'render', '-q', '-f', 'png', '-s', '2', '--font-system', 'platform', ...THEME_FLAGS, '-o', `${CACHE}/${CALL_ID}-merman-0.png`, '-',
+    'render', '-q', '-f', 'png', '-s', '2', '--font-file', '/System/Library/Fonts/Helvetica.ttc', ...THEME_FLAGS, '-o', `${CACHE}/${CALL_ID}-merman-0.png`, '-',
   ])
   expect(recordOf(disk)).toEqual({
     caption: 'states',

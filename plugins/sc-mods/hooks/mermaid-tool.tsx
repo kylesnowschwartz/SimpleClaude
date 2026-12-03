@@ -32,10 +32,13 @@ const MERMAID_PATTERN = /^mcp__sc-mods__mermaid$/
  */
 export const THEME_FLAGS = ['-t', 'dark', '-b', '#1e1e1e']
 /**
- * PNG at twice the diagram's size. The system's fonts are needed: with its
- * default font source, merman stops at its limit on system font bytes.
+ * PNG at twice the diagram's size. A font file is named: with its default
+ * font source, merman stops at its limit on system font bytes, and with the
+ * platform's font catalog its edge labels overlap the boxes beside them.
+ * Helvetica is on every macOS, the one system where the tool registers.
  */
-const RENDER_FLAGS = ['render', '-q', '-f', 'png', '-s', '2', '--font-system', 'platform']
+const DIAGRAM_FONT = '/System/Library/Fonts/Helvetica.ttc'
+const RENDER_FLAGS = ['render', '-q', '-f', 'png', '-s', '2', '--font-file', DIAGRAM_FONT]
 const RENDER_TIMEOUT_MS = 30_000
 // The first check of a merman version downloads it.
 const CHECK_TIMEOUT_MS = 15_000
