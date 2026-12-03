@@ -10,6 +10,7 @@ sc-mods does these things:
 - It draws a dashed `Turn N` line above each of your prompts after the first.
 - It puts a `⧉ copy` button under Claude's replies, which copies the reply's markdown.
 - It gives Claude a `show_image` tool, which shows you pictures inline in the conversation.
+- It gives Claude a `mermaid` tool, which draws a mermaid diagram as a picture inline in the conversation.
 
 ## Mermaid diagrams
 
@@ -120,6 +121,23 @@ Each picture keeps its shape inside the size's box: 40% of the conversation's wi
 
 Claude reads one line, such as `Showed 2 pictures inline: before.png, after.png.`, and never the pixels: to look at a picture itself, Claude reads the file. That line also gives the reason for each picture that could not be shown. When no picture can be shown, the call is an error.
 
+## Draw diagrams as pictures
+
+Claude calls the `mermaid` tool (`mcp__sc-mods__mermaid`) with mermaid source to show you a diagram as a picture. merman-cli draws it as a PNG in merman's dark theme on a dark gray background, and the picture is drawn in the tool's result row. The tool takes:
+
+| Argument | What it is |
+|---|---|
+| `source` | The mermaid diagram text, without a code fence. Required. |
+| `caption` | Optional. One line shown above the diagram. |
+
+A flowchart, state diagram, class diagram or ER diagram is drawn twice: as written, and turned the other way (top to bottom becomes left to right, and left to right becomes top to bottom). The row shows the drawing that comes out largest in the conversation area: its width less a 4-column gutter, and its height less 10 rows for the prompt and the row's label line. A small diagram is enlarged at most about twofold. Other diagram types are drawn once.
+
+Under the picture is the PNG's name as a link with ` ↗` (Cmd-click opens the file), a `Hide` button, and, when the diagram was drawn both ways, a button named by the other direction, such as `Left to right`, that switches to that drawing. The row remembers your choice for the rest of the session. The PNGs and a record of the call are kept in `${XDG_CACHE_HOME:-~/.cache}/sc-mods/images/` with the `show_image` pictures, so the row draws again when you resume the conversation.
+
+Claude reads one line, such as `Drew the diagram inline (as written: top to bottom; also left to right). PNG: <path>`, and never the pixels. When merman cannot draw the diagram, the call is an error that carries merman's message, so Claude can correct the source and call again. When only the turned drawing fails, the row shows the drawing as written.
+
+The fence drawing in replies is separate: a mermaid block in a reply is still drawn as Unicode text.
+
 ## Install
 
 ```bash
@@ -130,7 +148,7 @@ The plugin holds no merman binary. The first time a diagram needs drawing, `bin/
 
 merman-cli runs on macOS and on Linux with glibc, on arm64 and x86_64. The download needs `curl` and `shasum` or `sha256sum`, and on Linux also `xz`.
 
-**A mod runs with your permissions.** It runs inside Claude Code and can start programs as you. This one starts merman-cli to draw diagrams, and `find` and `grep` to read the session's own transcript file (`<session id>.jsonl` under `~/.claude/projects/`, or `$CLAUDE_CONFIG_DIR/projects/`). For `show_image` it starts `sips`, `cp` and `mkdir` to make the PNGs, and `find` to delete the old ones; it reads only the files Claude Code's permission rules or you allow. Its only network call is the merman download above, and it writes files only in `${XDG_CACHE_HOME:-~/.cache}/sc-mods/`. The copy button writes to the clipboard through Claude Code, the way `/copy` does. Read [`hooks/register.ts`](hooks/register.ts), [`hooks/show-image.tsx`](hooks/show-image.tsx) and [`bin/merman-cli`](bin/merman-cli) before you install it.
+**A mod runs with your permissions.** It runs inside Claude Code and can start programs as you. This one starts merman-cli to draw diagrams, and `find` and `grep` to read the session's own transcript file (`<session id>.jsonl` under `~/.claude/projects/`, or `$CLAUDE_CONFIG_DIR/projects/`). For `show_image` and `mermaid` it starts `sips`, `cp`, `mkdir` and `rm` to make the PNGs, and `find` to delete the old ones; it reads only the files Claude Code's permission rules or you allow. Its only network call is the merman download above, and it writes files only in `${XDG_CACHE_HOME:-~/.cache}/sc-mods/`. The copy button writes to the clipboard through Claude Code, the way `/copy` does. Read [`hooks/register.ts`](hooks/register.ts), [`hooks/show-image.tsx`](hooks/show-image.tsx), [`hooks/mermaid-tool.tsx`](hooks/mermaid-tool.tsx) and [`bin/merman-cli`](bin/merman-cli) before you install it.
 
 ## Settings
 
@@ -191,5 +209,6 @@ It downloads merman-cli into the cache if it is not there, and stops with the la
 - The mod is built for the terminal. The desktop app and the VS Code extension are untested.
 - `show_image` reads and converts pictures with `sips`, which only macOS has. Where `sips` does not run, the tool is not registered, and Claude does not see it.
 - Only the terminal draws `show_image` pictures, and only a terminal that can draw pixels. Elsewhere the row lists the caption and the paths as text.
+- The `mermaid` tool is registered only where both `sips` and merman-cli run. Outside the terminal its row shows the caption and the PNG's path as text.
 - merman publishes merman-cli for macOS and glibc Linux only. On other systems, musl Linux such as Alpine included, the diagrams stay as source unless `MERMAN_PATH` points at a merman-cli.
 - The first diagram after a new merman version waits for the download. If the download takes longer than 15 seconds, that reply keeps its source and the next diagram tries again.

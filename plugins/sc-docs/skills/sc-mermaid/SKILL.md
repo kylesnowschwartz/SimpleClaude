@@ -79,7 +79,13 @@ instead (`-o "$(mktemp -d)/check.svg"`); the exit code means the same thing.
 If `mmdc` is missing, tell the user to run `npm install -g @mermaid-js/mermaid-cli` and
 stop. Do not skip validation.
 
-## 4. Report
+## 4. Show it
+
+When the `mcp__sc-mods__mermaid` tool is available, show the diagram to the person by calling
+it with the validated source, without a code fence. It draws the diagram as a picture in the
+conversation. If it returns an error, fix the source with merman's message and call it again.
+
+## 5. Report
 
 Give the user four things:
 
