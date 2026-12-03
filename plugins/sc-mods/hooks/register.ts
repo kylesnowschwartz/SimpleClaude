@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { findMermaidFences, replaceFences, type FenceReplacement, type MermaidFence } from './fences'
 import { drawDiagram, type Runner } from './merman'
 import { newTrail, registerPromptJump, startPromptJump } from './prompt-jump'
+import { registerFileLinks } from './open-file-links'
 import { registerMermaidTool, startMermaidTool } from './mermaid-tool'
 import { registerReplyCopy } from './reply-copy'
 import { registerShowImage, startShowImage } from './show-image'
@@ -165,4 +166,7 @@ export const register: Register = (on, options) => {
     const text = replaceFences(e.props.text, replacements)
     return next({ ...e, props: { ...e.props, text } })
   })
+
+  // Registered after the mermaid hook so it sits beneath it and links the text that hook passes on.
+  registerFileLinks(on)
 }

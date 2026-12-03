@@ -9,6 +9,7 @@ sc-mods does these things:
 - It moves Claude's shell commands out of the conversation into a drawer above the prompt, where each command opens to show its output.
 - It draws a dashed `Turn N` line above each of your prompts after the first.
 - It puts a `⧉ copy` button under Claude's replies, which copies the reply's markdown.
+- It makes the file paths in Claude's replies clickable: in fullscreen mode inside tmux, a click on a path opens the file in your terminal editor in a new tmux window, at the line when the path ends in `:<line>`.
 - It gives Claude a `show_image` tool, which shows you pictures inline in the conversation.
 - It gives Claude a `mermaid` tool, which draws a mermaid diagram as a picture inline in the conversation.
 
@@ -38,6 +39,10 @@ After:
 A mermaid code block is one whose fence is three or more backticks or tildes and whose language, the first word after the fence, is `mermaid` in any case. It closes on the same fence character repeated at least as many times. A block indented inside a list item or a `>` blockquote is drawn there, with the drawing kept inside the item or quote. A mermaid block inside another code block, such as a ` ````markdown ` example, or inside an HTML comment, is left as it is.
 
 The drawing has to fit the terminal's width. For a flowchart that is too wide, the mod tries a compact layout, then wraps long node labels, then turns a left-to-right chart top-to-bottom. A sequence diagram gets a second, automatic layout. If no layout fits, or merman cannot read the diagram, the source stays as it was.
+
+## Open file paths in your editor
+
+In the fullscreen terminal inside tmux, the mod writes each path in a reply that names an existing text file as a link: absolute paths, `~/` paths, and relative paths that hold a `/` or a file extension, bare or as the whole of an inline code span. A plain click on one opens the file in `$VISUAL`, else `$EDITOR`, else `nvim`, in a new tmux window next to Claude Code's window. A path that ends in `:<line>` or `:<line>:<column>` opens at that line. Paths in code blocks, links and web addresses stay as they are, and web links keep the terminal's own behaviour. If tmux cannot open the window, a notice says why.
 
 ## Jump between prompts
 
