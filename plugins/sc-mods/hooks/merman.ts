@@ -17,12 +17,12 @@ const PREAMBLE = /^(?:\s*---[ \t]*\n[\s\S]*?\n[ \t]*---[ \t]*(?:\n|$))?(?:[ \t]*
 type Attempt = { source: string; flags: string[] }
 
 /** Splits a diagram into what precedes its keyword line and the rest. */
-function splitPreamble(source: string): { preamble: string; body: string } {
+export function splitPreamble(source: string): { preamble: string; body: string } {
   const preamble = PREAMBLE.exec(source)?.[0] ?? ''
   return { preamble, body: source.slice(preamble.length) }
 }
 
-const diagramType = (source: string) => splitPreamble(source).body.trimStart().split(/\s/)[0] ?? ''
+export const diagramType = (source: string) => splitPreamble(source).body.trimStart().split(/\s/)[0] ?? ''
 
 /** The same diagram drawn top to bottom, when its header is LR or RL. */
 function verticalVariant(source: string): string | undefined {

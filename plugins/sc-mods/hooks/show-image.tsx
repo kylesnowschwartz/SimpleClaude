@@ -20,10 +20,10 @@ export const SIZE_BOXES: Record<ImageSize, { share: number; rows: number }> = {
 }
 
 // The row's indent plus a margin column on each side.
-const GUTTER = 4
-const MIN_COLUMNS = 10
+export const GUTTER = 4
+export const MIN_COLUMNS = 10
 // The row's width where the surface does not say.
-const DEFAULT_ROOM = 100
+export const DEFAULT_ROOM = 100
 // The fewest pixels of a picture one cell shows, so a small icon is enlarged at most about fourfold.
 const PIXELS_PER_COLUMN = 2
 const PIXELS_PER_ROW = 4
@@ -44,7 +44,7 @@ const WEB_URL = /^https?:\/\//i
 const FILE_URL = /^file:\/\//i
 
 // A theme color the terminal draws in its accent blue.
-const LINK_COLOR = 'suggestion'
+export const LINK_COLOR = 'suggestion'
 
 const WEB_URL_ERROR =
   'show_image shows local files only; save the picture to a file with your own tools (for example Bash) first, then pass the saved path'
@@ -134,7 +134,7 @@ export function pngSize({ base64 }: FsBytes): { width: number; height: number } 
 }
 
 /** The folder of the prepared PNGs and each call's record: `${XDG_CACHE_HOME:-$HOME/.cache}/sc-mods/images`. */
-async function cacheFolder($: EngineInterface): Promise<string> {
+export async function cacheFolder($: EngineInterface): Promise<string> {
   const cacheHome = (await $.env.get('XDG_CACHE_HOME'))?.trim()
   if (cacheHome) return `${cacheHome}/sc-mods/images`
   const home = await $.env.get('HOME')
@@ -143,15 +143,15 @@ async function cacheFolder($: EngineInterface): Promise<string> {
 }
 
 /** A file name from a tool_use_id; the ids are letters, digits and `_`. */
-const stemOf = (toolUseId: string) => toolUseId.replace(/[^A-Za-z0-9_-]/g, '_')
+export const stemOf = (toolUseId: string) => toolUseId.replace(/[^A-Za-z0-9_-]/g, '_')
 
-const recordPath = (folder: string, toolUseId: string) => `${folder}/${stemOf(toolUseId)}.json`
+export const recordPath = (folder: string, toolUseId: string) => `${folder}/${stemOf(toolUseId)}.json`
 
-const fileName = (path: string) => path.replace(/\/+$/, '').split('/').pop() || path
+export const fileName = (path: string) => path.replace(/\/+$/, '').split('/').pop() || path
 
-const lastLine = (text: string) => text.trim().split('\n').pop()?.trim() || undefined
+export const lastLine = (text: string) => text.trim().split('\n').pop()?.trim() || undefined
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /**
  * A path Claude gave, made absolute: a `file://` URL's path, `~/` from HOME,
@@ -239,9 +239,9 @@ async function askToShow($: EngineInterface, files: readonly string[]): Promise<
 
 // --- Preparing a picture ----------------------------------------------------------
 
-type Run = (argv: readonly string[], timeoutMs?: number) => Promise<ProcessRunResult>
+export type Run = (argv: readonly string[], timeoutMs?: number) => Promise<ProcessRunResult>
 
-const runnerFor =
+export const runnerFor =
   ($: EngineInterface): Run =>
   (argv, timeoutMs = SHORT_TIMEOUT_MS) =>
     $.process.run(argv, { timeoutMs })
@@ -294,7 +294,7 @@ async function makePng($: EngineInterface, run: Run, input: string, inputBytes: 
   throw new Error(`too large to show, even at ${SCALE_STEPS.at(-1)} px`)
 }
 
-async function preparePicture($: EngineInterface, run: Run, original: string, png: string) {
+export async function preparePicture($: EngineInterface, run: Run, original: string, png: string) {
   const inputBytes = await fileSize($, original)
   await makePng($, run, original, inputBytes, await probe(run, original), png)
   return { png, ...pngSize(await $.fs.read(png, { as: 'bytes' })) }
@@ -370,7 +370,7 @@ async function pruneCache($: EngineInterface) {
 }
 
 /** Whether sips runs here; the tool needs it to read and convert pictures, and only macOS has it. */
-async function hasSips($: EngineInterface): Promise<boolean> {
+export async function hasSips($: EngineInterface): Promise<boolean> {
   try {
     return (await $.process.run(['sips', '-v'], { timeoutMs: SHORT_TIMEOUT_MS })).exitCode === 0
   } catch {
@@ -401,7 +401,7 @@ async function readShown($: EngineInterface, toolUseId: string): Promise<ShownPi
  */
 const pngCache = new Map<string, string>()
 
-async function pngOf($: EngineInterface, path: string): Promise<string | undefined> {
+export async function pngOf($: EngineInterface, path: string): Promise<string | undefined> {
   const cached = pngCache.get(path)
   if (cached !== undefined) {
     pngCache.delete(path)
