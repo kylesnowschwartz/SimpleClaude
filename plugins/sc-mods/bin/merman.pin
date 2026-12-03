@@ -1,7 +1,7 @@
 # The merman release bin/merman-cli downloads, and the sha256 of each
 # platform's archive. `just update-merman <version>` writes this file.
-version 0.8.0
-aarch64-apple-darwin a6c167096897bf7d314c5170970478b3c7df92ac9d9d292ca25578ae80cac98e
-x86_64-apple-darwin 2fbfe19aeb11b68ec2129ba3e268d1f4ba4cb275f299bbde4ac34be275f8a8aa
-aarch64-unknown-linux-gnu d022e2d4a784d0cbe348203f7c1318b65d1a5f8db257fd26d27d38830d455c96
-x86_64-unknown-linux-gnu 005211cfdac64eaab4dc338b03ecc3d973c76869e3f949166ddd09d78368abc0
+version 0.11.0
+aarch64-apple-darwin fb22df8fd8f39431bd217d80d42ad73c5e95190609ecd0a80604b11b195f1701
+x86_64-apple-darwin 727519471b409266d76d24fb985b57e31bedebece3ca2185615c212f999d5bcd
+aarch64-unknown-linux-gnu 5bdbdedd91e8aafd4127ea996bccb5d25052e8a49098d8fca903e00f1d60781f
+x86_64-unknown-linux-gnu cb51eae6818fb1e6f14ef469ea0b2a67b560c345bf3065513d24f640fa3334b2
