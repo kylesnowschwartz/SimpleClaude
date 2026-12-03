@@ -76,6 +76,7 @@ const TOOL_DESCRIPTION = [
   'Draw a mermaid diagram as a picture and show it to the person inline in the conversation. Call it for any diagram the person should see: flowcharts, sequence, state, class and ER diagrams, and every other mermaid type.',
   "The picture is drawn in this tool's result row in the person's terminal. The pixels are not returned to you.",
   'source: plain mermaid text, starting with the diagram keyword (or its frontmatter); no ``` code fence around it. Flowcharts and state, class and ER diagrams are drawn both top to bottom and left to right, and the row shows the one that fits the view best.',
+  'Keep the diagram to its shape: order, branches and loops. Each box label and arrow label has three words or fewer, and the diagram has no notes; long labels make large boxes with empty space between them. Put the detail in a short list in your reply after the diagram, one line for each box. A sequence with no branch and no loop is a numbered list in your reply, not a diagram.',
   "A diagram merman cannot draw comes back as an error with merman's message; correct the source and call again.",
   'caption: optional; one line shown above the diagram.',
 ].join('\n\n')

@@ -57,6 +57,11 @@ is worse than no diagram, because it carries authority it has not earned.
 Name things in domain terms. "Payment reconciliation worker" tells the reader more than
 "Service B". Label every arrow with what crosses it.
 
+Keep each node label and arrow label to three words or fewer, and leave notes out. Long
+labels make large boxes with empty space between them. Put the detail in a short list
+below the diagram, one line for each node. A sequence with no branch and no loop is a
+numbered list, not a diagram.
+
 ## 3. Validate and save
 
 Write the diagram to `{descriptive-name}.mmd` in the current directory, or ask where it
