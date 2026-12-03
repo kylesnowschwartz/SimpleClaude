@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { findMermaidFences, replaceFences, type FenceReplacement, type MermaidFence } from './fences'
 import { drawDiagram, type Runner } from './merman'
 import { newTrail, registerPromptJump, startPromptJump } from './prompt-jump'
+import { registerMermaidTool, startMermaidTool } from './mermaid-tool'
 import { registerReplyCopy } from './reply-copy'
 import { registerShowImage, startShowImage } from './show-image'
 import { registerToolDrawer, startToolDrawer } from './tool-drawer'
@@ -133,22 +134,24 @@ export const register: Register = (on, options) => {
   registerTurnRule(on, trail)
   registerShowImage(on)
 
+  const configuredPath = typeof options.MERMAN_PATH === 'string' ? options.MERMAN_PATH.trim() : ''
+  const mermanBin = (pluginRoot: string) => configuredPath || `${pluginRoot}/bin/merman-cli`
+  registerMermaidTool(on, mermanBin)
+
   // A plugin hooks session.start once, so it starts each slice here.
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     startPromptJump($, trail)
-    await startShowImage($)
+    await Promise.all([startShowImage($), startMermaidTool($, mermanBin($.plugin.root))])
     await startToolDrawer($, trail)
     return started
   })
-
-  const configuredPath = typeof options.MERMAN_PATH === 'string' ? options.MERMAN_PATH.trim() : ''
 
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const fences = findMermaidFences(e.props.text)
     if (fences.length === 0) return next(e)
 
-    const bin = configuredPath || `${$.plugin.root}/bin/merman-cli`
+    const bin = mermanBin($.plugin.root)
     const pendingCheck = (mermanCheck ??= checkMerman($, bin))
     const check = await pendingCheck
     if (check === 'timed-out' && mermanCheck === pendingCheck) mermanCheck = undefined

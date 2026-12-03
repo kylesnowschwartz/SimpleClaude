@@ -11,6 +11,13 @@ export type PictureView = { isHidden: boolean; size: ImageSize | '' }
 export type PictureViews = Record<string, PictureView>
 
 /**
+ * How one `mermaid` row is drawn: hidden, and the drawing the person picked
+ * with the direction button, by its index in the call's record, or -1 for the
+ * drawing that fits the view best.
+ */
+export type DiagramView = { isHidden: boolean; chosenDrawing: number }
+
+/**
  * Where a call the tool drawer holds stands: still running, finished, ended
  * in an error, declined at the permission dialog (or refused by a hook), or
  * interrupted by Esc or an abort, or moved to the background (ctrl+b,
@@ -59,6 +66,7 @@ declare module 'claude-code' {
     'sc-mods': {
       promptPosition: PromptPosition
       pictureViews: StateFamily<PictureViews>
+      diagramViews: StateFamily<DiagramView>
       heldCalls: Shaped<HeldCall[]>
       drawerView: Shaped<DrawerView>
       drawerClock: number
