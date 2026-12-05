@@ -42,6 +42,8 @@ claude plugin install sc-mods
 
 ## Updating
 
+Refresh the marketplace, then install each plugin again:
+
 ```bash
 claude plugin marketplace update simpleclaude
 claude plugin install sc-core@simpleclaude
@@ -76,18 +78,13 @@ claude plugin install sc-mods@simpleclaude
 
 ## Architecture
 
-SimpleClaude uses a **lightweight agent architecture** with intent-based commands:
-
-- **Command Structure**: Intent-based interfaces that understand user goals (plan, work, explore, review, workflow)
-- **Specialized Agents**: Context-specific assistants spawned via `Task()` calls
-- **Token-Efficient Design**: Agents work in isolation with focused context
-- **Clean Separation**: Commands understand intent, agents execute specialized tasks
+The sc-core commands take a plain-language request and start agents, each of which works in its own context.
 
 > Runtime configuration (environment variables) for sc-hooks is documented at [`plugins/sc-hooks/README.md`](plugins/sc-hooks/README.md).
 
 ### Agent System
 
-Each command automatically spawns appropriate agents:
+The sc-core commands start these agents:
 
 - `sc-code-explorer` - Traces execution paths and maps architecture
 - `sc-code-architect` - Designs feature architectures from existing patterns

@@ -1,20 +1,18 @@
 # sc-mods
 
-sc-mods is a Claude Code plugin that changes the terminal interface: it draws the mermaid diagrams in Claude's replies, moves Claude's shell commands into a drawer above the prompt, and adds buttons to copy a reply and to jump between your prompts. Plugins that change the interface are called mods; see the [mods documentation](https://code.claude.com/docs/en/plugins/mods/overview).
+sc-mods is a Claude Code plugin that changes the terminal interface: it draws the [mermaid](https://mermaid.js.org) diagrams in Claude's replies as boxes and arrows, moves Claude's shell commands into a drawer above the prompt, and adds buttons to copy a reply and to jump between your prompts. Plugins that change the interface are called mods; see the [mods documentation](https://code.claude.com/docs/en/plugins/mods/overview).
 
 ![A Claude Code session with sc-mods: a mermaid flowchart drawn as boxes and arrows in a reply, a copy button under each reply, a Turn 2 line above the second prompt, and the tool drawer above the prompt listing three shell commands with one opened to show its output](docs/sc-mods.png)
 
-The picture shows a mermaid block drawn as text, the `⧉ copy` buttons, the `Turn 2` line, and the tool drawer with one command opened.
-
 ## What it changes
 
-| Mod | What you see |
+| Feature | What you see |
 |---|---|
 | Mermaid diagrams | A mermaid code block in a reply is drawn as Unicode boxes and arrows. The model still sees the source. |
 | Tool drawer | Claude's shell commands leave the conversation and list in a drawer above the prompt. Click a command to read its output. |
 | Prompt jump | `◀` and `▶` buttons scroll the conversation to your previous or next prompt. |
 | Turn lines | A dashed `Turn N` line sits above each of your prompts after the first. |
-| Copy a reply | A `⧉ copy` button under each reply copies its markdown. |
+| Copy a reply | A `⧉ copy` button under each reply copies its markdown. In the drawer, the same button copies an open command with its output. |
 | File paths | A click on a file path in a reply opens the file in your editor in a new tmux window. |
 | `show_image` tool | Claude can show picture files inline in the conversation. |
 | `mermaid` tool | Claude can draw a mermaid diagram as a picture inline in the conversation. |
@@ -42,7 +40,7 @@ claude plugin install sc-mods@simpleclaude
 
 Start a new session, or run `/reload-plugins` in an open one.
 
-The plugin holds no diagram renderer. The first time a diagram needs drawing, the plugin downloads [merman](https://github.com/Latias94/merman) for your machine from merman's GitHub releases, checks it against the sha256 pinned in [`bin/merman.pin`](bin/merman.pin), and keeps it in `${XDG_CACHE_HOME:-~/.cache}/sc-mods/`.
+The plugin holds no diagram renderer. The first time a diagram needs drawing, the plugin downloads [merman](https://github.com/Latias94/merman), the program that draws the diagrams, for your machine from merman's GitHub releases, checks it against the sha256 pinned in [`bin/merman.pin`](bin/merman.pin), and keeps it in `${XDG_CACHE_HOME:-~/.cache}/sc-mods/`.
 
 ## Use
 
@@ -76,7 +74,7 @@ Read [`hooks/register.ts`](hooks/register.ts) and [`bin/merman-cli`](bin/merman-
 ## Limits
 
 - The mods are built for the terminal. The desktop app and the VS Code extension are untested.
-- The drawer holds only the main conversation's shell commands, and shows a command's output after the command ends.
+- The drawer holds only the main conversation's shell commands, not a subagent's, and shows a command's output after the command ends.
 - A diagram that merman cannot read, or that does not fit the terminal's width, stays as mermaid source.
 - The `show_image` and `mermaid` tools need macOS `sips`. On other systems Claude does not see them.
 - The drawer keeps the last 200 commands of a session and the last 200 output lines of each.
