@@ -2,13 +2,20 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Version](https://img.shields.io/badge/version-8.11.0-blue.svg)](https://github.com/kylesnowschwartz/SimpleClaude) [![GitHub issues](https://img.shields.io/github/issues/kylesnowschwartz/SimpleClaude)](https://github.com/kylesnowschwartz/SimpleClaude/issues)
 
-A practical minimalist AI assistant framework that transforms complex AI interactions into natural conversations. Comes with a set of user-commands, sub-agents, hooks, and utilities designed for real-world software development tasks. Completely dogfooded by its creator for building production software in the workplace and for personal projects. Expect frequent updates, enhancements, and breaking changes.
+SimpleClaude is a set of eight Claude Code plugins for everyday software work: commands and agents for planning, building and review, hooks, output styles, skills, and mods that change Claude Code's terminal interface. Each plugin installs separately, and all of them change often, sometimes in breaking ways.
+
+![A Claude Code session with the sc-mods plugin: a mermaid flowchart drawn as boxes and arrows in a reply, a copy button under each reply, a Turn 2 line above the second prompt, and a drawer above the prompt listing three shell commands with one opened to show its output](plugins/sc-mods/docs/sc-mods.png)
+
+The picture shows the [sc-mods](plugins/sc-mods/README.md) plugin: a mermaid diagram drawn in a reply, and Claude's shell commands in a drawer above the prompt.
+
+## Requirements
+
+- [Claude Code](https://code.claude.com/docs). sc-mods needs a version that supports [mods](https://code.claude.com/docs/en/plugins/mods/overview).
+- Optional tools that some plugins call: [`gh`](https://cli.github.com) and [opensrc](https://github.com/vercel-labs/opensrc) for sc-research, [Vale](https://vale.sh) for sc-docs.
 
 ## Installation
 
-### Option 1: Direct from GitHub (Recommended)
-
-Install SimpleClaude plugins directly from the commandline:
+Add the marketplace, then install the plugins you want:
 
 ```bash
 claude plugin marketplace add https://github.com/kylesnowschwartz/SimpleClaude
@@ -26,7 +33,7 @@ claude plugin install sc-mods
 
 - **sc-core**: Intent-based commands and specialized agents for planning, implementation, exploration, and review
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
-- **sc-output-styles** _(optional)_: Curated output styles — personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
+- **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
 - **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also adversarial analysis, context wizards, and clean-room design
 - **sc-research** _(optional)_: Research agents for library source (via opensrc), GitHub search (via gh), and web research
 - **sc-skills** _(optional)_: Hypothesis testing, Socratic thinking, functional thinking, file querying, image generation, and coding rules
@@ -34,8 +41,6 @@ claude plugin install sc-mods
 - **sc-mods** _(optional)_: Claude Code mods. Draws mermaid diagrams in replies as Unicode text in the terminal, adds prompt-jump buttons above the prompt, moves shell commands into a drawer there, draws a turn line above each prompt, adds a copy button under each reply, opens a clicked file path in a reply in your terminal editor in a new tmux window, and adds `show_image` and `mermaid` tools that draw pictures and diagrams in their result rows. See [`plugins/sc-mods/README.md`](plugins/sc-mods/README.md)
 
 ## Updating
-
-### Via Claude Code CLI
 
 ```bash
 claude plugin marketplace update simpleclaude
@@ -107,10 +112,7 @@ SimpleClaude/
 │   ├── sc-skills/                # Skills plugin: patterns, design, querying
 │   ├── sc-docs/                  # Docs plugin: writing and mermaid diagram skills
 │   └── sc-mods/                  # Mods plugin: mermaid diagrams, prompt jumps, tool drawer, reply copy
-├── scripts/
-│   ├── install.rb                # Installation/update script
-│   └── update-merman.sh          # Pins the merman release sc-mods downloads
-├── docs/                         # Documentation
+├── scripts/                      # Maintenance scripts
 └── README.md                     # This file
 ```
 
