@@ -1,4 +1,4 @@
-import type { On } from 'claude-code'
+import type { On, RenderElement } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 import { captureTexts, failed, ok, recordToasts } from './support'
@@ -89,6 +89,31 @@ test('a tree a hook beneath drew is kept', async ($, on) => {
   const reply = await mountReply($, REPLY)
   await passesThrough(reply)
   expect(texts).toContain(REPLY)
+})
+
+test('a plain Markdown block in a tree a hook beneath drew has its paths linked', async ($, on) => {
+  machine(on)
+  on('ui.render', { component: 'AssistantMessage' }, async (_$, e) =>
+    ({
+      type: 'Box',
+      props: {},
+      children: [
+        { type: 'Text', props: {}, children: ['stretch'] },
+        { type: 'Markdown', props: { text: e.props.text } },
+        { type: 'Markdown', props: { text: 'No paths here.' } },
+      ],
+    }) as unknown as RenderElement,
+  )
+  const reply = await mountReply($, REPLY)
+  const markdowns = await reply.findAll({ type: 'Markdown' })
+  expect(markdowns.map(markdown => markdown.props)).toMatchObject([
+    {
+      text: 'Look at [`src/a.ts:12`](file:///repo/src/a.ts#L12) and [/repo/b.md](file:///repo/b.md), and https://example.com/x.',
+      pressableLinks: ['file:///repo/src/a.ts#L12', 'file:///repo/b.md'],
+    },
+    { text: 'No paths here.' },
+  ])
+  expect((await reply.findAll({ type: 'Text' })).map(text => text.text)).toContain('stretch')
 })
 
 test('a press opens the file at its line in a new tmux window', async ($, on) => {

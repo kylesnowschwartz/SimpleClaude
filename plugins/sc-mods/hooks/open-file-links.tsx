@@ -1,4 +1,4 @@
-import type { EngineInterface, On, RenderNode } from 'claude-code'
+import type { EngineInterface, On, RenderElement, RenderNode } from 'claude-code'
 import { candidatePaths, linkFilePaths, parseFileHref, type LinkedFile } from './file-links'
 
 // A text file holds no NUL byte in its first SAMPLE_BYTES.
@@ -36,6 +36,22 @@ function isTextFile($: EngineInterface, path: string): Promise<boolean> {
 
 /** Whether `next(e)` answered the engine's own drawing, not a tree a hook beneath drew. */
 const isEngineDrawing = (drawn: RenderNode) => typeof drawn === 'object' && drawn !== null && drawn.type === 'engine'
+
+/** A Markdown leaf whose links the surface opens: one no plugin answers presses for. */
+const isPlainMarkdown = (node: RenderElement): node is Extract<RenderElement, { type: 'Markdown' }> =>
+  node.type === 'Markdown' && !('press' in node)
+
+/**
+ * The tree with each plain Markdown leaf passed to `relink`. Every other node,
+ * and a Markdown whose links another plugin answers, stays as it is.
+ */
+function relinkTree(node: RenderNode, relink: (text: string) => RenderNode | undefined): RenderNode {
+  if (typeof node !== 'object' || node === null) return node
+  if (isPlainMarkdown(node)) return relink(node.props.text) ?? node
+  const children = (node as { children?: RenderNode[] }).children
+  if (!Array.isArray(children)) return node
+  return { ...node, children: children.map(child => relinkTree(child, relink)) } as RenderElement
+}
 
 const lastLine = (text: string) => text.trim().split('\n').pop() || 'no reason given'
 
@@ -75,8 +91,8 @@ export async function openInEditor($: EngineInterface, file: LinkedFile, pane: s
  * editor in a new tmux window, at the line when the path ends in `:<line>`.
  *
  * Register it beneath any hook that rewrites the reply's text, so it links
- * the text those hooks pass on. It draws only in place of the engine's own
- * drawing; a tree a hook beneath drew is kept as it is.
+ * the text those hooks pass on. A tree a hook beneath drew is kept, with
+ * each of its plain Markdown blocks drawn again with its paths linked.
  */
 export function registerFileLinks(on: On) {
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
@@ -86,30 +102,47 @@ export function registerFileLinks(on: On) {
     if (!pane) return next(e)
 
     const drawn = await next(e)
-    if (!isEngineDrawing(drawn)) return drawn
-
-    const markdown = e.props.text
     const [cwd, home] = await Promise.all([$.session.cwd(), $.env.get('HOME')])
-    const paths = candidatePaths(markdown, cwd, home ?? '')
-    const textFiles = new Set<string>()
-    await Promise.all(paths.map(async path => (await isTextFile($, path)) && textFiles.add(path)))
-    const linked = linkFilePaths(markdown, { cwd, home: home ?? '', isTextFile: path => textFiles.has(path) })
-    if (linked.hrefs.length === 0) return drawn
-
     const { Box, Markdown, Text } = $.ui.resolve(e)
+
+    /** The markdown drawn with its file paths pressable; undefined when it names no text file. */
+    const linkedMarkdown = async (markdown: string, key?: string) => {
+      const paths = candidatePaths(markdown, cwd, home ?? '')
+      const textFiles = new Set<string>()
+      await Promise.all(paths.map(async path => (await isTextFile($, path)) && textFiles.add(path)))
+      const linked = linkFilePaths(markdown, { cwd, home: home ?? '', isTextFile: path => textFiles.has(path) })
+      if (linked.hrefs.length === 0) return undefined
+      return (
+        <Markdown
+          key={key}
+          text={linked.text}
+          pressableLinks={linked.hrefs}
+          onLinkPress={link => {
+            const file = parseFileHref(link.href)
+            return file ? openInEditor($, file, pane) : undefined
+          }}
+        />
+      )
+    }
+
+    // A hook beneath that drew its own tree (cc-stretch draws each reply) keeps it;
+    // only its plain Markdown blocks are drawn again with their paths linked.
+    if (!isEngineDrawing(drawn)) {
+      const texts: string[] = []
+      relinkTree(drawn, text => (texts.push(text), undefined))
+      if (texts.length === 0) return drawn
+      const drawnAgain = new Map<string, RenderNode | undefined>()
+      await Promise.all(texts.map(async (text, i) => drawnAgain.set(text, await linkedMarkdown(text, `file-links:${e.requestId}:${i}`))))
+      return relinkTree(drawn, text => drawnAgain.get(text))
+    }
+
+    const markdown = await linkedMarkdown(e.props.text, `file-links:${e.requestId}`)
+    if (!markdown) return drawn
     return (
       <Box flexDirection="row">
         <Text>{e.props.isFirstOfReply ? '⏺ ' : '  '}</Text>
         <Box flexDirection="column" flexShrink={1}>
-          <Markdown
-            key={`file-links:${e.requestId}`}
-            text={linked.text}
-            pressableLinks={linked.hrefs}
-            onLinkPress={link => {
-              const file = parseFileHref(link.href)
-              return file ? openInEditor($, file, pane) : undefined
-            }}
-          />
+          {markdown}
         </Box>
       </Box>
     )
