@@ -20,23 +20,21 @@ const SWITCH_KEY = 'toolDrawerOn'
 /** The most calls kept; past it the oldest goes. */
 export const MAX_HELD_CALLS = 200
 /** The most output lines a call keeps: its last ones. */
-export const MAX_KEPT_LINES = 200
+export const MAX_KEPT_LINES = 2000
 /** The most cells a kept line or a command keeps. */
 export const MAX_LINE_CHARS = 400
 export const MAX_COMMAND_CHARS = 2000
-/** The most output lines an expanded card shows: the last ones. */
-export const SHOWN_LINES = 30
 const TICK_MS = 1000
 /** The theme colour of a running call's dot. */
 const RUNNING_COLOR = 'warning'
 /** The theme colours of a command's program name and of a failed call's error text. */
 const ACCENT_COLOR = 'suggestion'
 const ERROR_COLOR = 'error'
-/** The theme colour of an open card's `┃` bar. */
-const BAR_COLOR = 'success'
 /** The one colour every part of a card's row takes under the pointer, so the row lights as one block. */
 const HOVER_COLOR = 'text'
 const COPY_LABEL = '⧉ copy'
+/** The opened call's line starts with it, in the caret's two cells; a press there goes back to the list. */
+const CLOSE_MARK = '✕ '
 /** The cells of the bottom border before the turn arrows drawn over it: the corner and one line. */
 /** The cells between the drawer's border and its text on each side. */
 const FRAME_PADDING = 1
@@ -44,8 +42,8 @@ const ELLIPSIS = '…'
 
 // Change a tag when its value's fields change: it declines what an earlier version stored.
 const HELD_CALLS = atom({ plugin: 'sc-mods', key: 'heldCalls' } as const, [], { shape: 'held-calls-5' })
-export const NEW_VIEW: DrawerView = { isOn: true, isOpen: false, isSetByHand: false, scope: 'turn', expanded: [] }
-const DRAWER_VIEW = atom({ plugin: 'sc-mods', key: 'drawerView' } as const, NEW_VIEW, { shape: 'drawer-view-2' })
+export const NEW_VIEW: DrawerView = { isOn: true, isOpen: false, isSetByHand: false, scope: 'turn', opened: '', top: 0 }
+const DRAWER_VIEW = atom({ plugin: 'sc-mods', key: 'drawerView' } as const, NEW_VIEW, { shape: 'drawer-view-3' })
 /** The time a running card's elapsed seconds count to, moved on each second while a call runs. */
 const DRAWER_CLOCK = atom({ plugin: 'sc-mods', key: 'drawerClock' } as const, 0)
 /** The rows the other plugins' band rows took when the band last settled. */
@@ -283,14 +281,8 @@ export function cardText(call: HeldCall, isExpanded: boolean, now: number, width
   return parts.caret + parts.mark + parts.head + parts.command.map(token => token.text).join('')
 }
 
-/** The most rows an open card's command takes; past them a dim note counts the rest. */
-export const COMMAND_ROWS = 8
-/** The cells the open card's `┃` bar and the gap after it take. */
-export const BAR_CELLS = 2
 /** The cells before each command row: `$ ` on the first, two spaces under it. */
 const PROMPT_CELLS = 2
-/** The width the body layout assumes when none is given: each source line one row. */
-const UNBOUNDED = 100_000
 
 /** The line split into rows of at most `width` cells; an empty line is one empty row. */
 export function wrapCells(line: string, width: number): string[] {
@@ -307,55 +299,63 @@ export function wrapCells(line: string, width: number): string[] {
   return rows
 }
 
-/** An open card's command as its rows show it: each line wrapped to `width` cells, at most COMMAND_ROWS, and how many rows are left out. */
-export function commandBlock(command: string, width: number): { rows: string[]; moreRows: number } {
-  const all = command.split('\n').flatMap(line => wrapCells(line, width - PROMPT_CELLS))
-  return { rows: all.slice(0, COMMAND_ROWS), moreRows: Math.max(0, all.length - COMMAND_ROWS) }
-}
-
-/** `… 3 more lines`: the command rows a body leaves out. */
-const moreLinesText = (count: number) => `${ELLIPSIS} ${count} more line${count === 1 ? '' : 's'}`
-
-/** What an open card's body draws beside its `┃` bar, each row cut to the content width. */
-export type CardBody = {
-  /** The command's rows, wrapped, under the `$ ` prompt. */
-  commandRows: string[]
-  /** The dim note of the command rows left out. */
-  commandNote: string | undefined
-  backgroundNote: string | undefined
-  earlierNote: string | undefined
-  /** The output's shown lines, each one row. */
-  lines: string[]
-}
-
-/** The rows a body takes: its command rows and notes and its shown output lines. */
-export const bodyRows = (body: CardBody) =>
-  body.commandRows.length + (body.commandNote === undefined ? 0 : 1) + (body.backgroundNote === undefined ? 0 : 1) + (body.earlierNote === undefined ? 0 : 1) + body.lines.length
-
 /**
- * An expanded card's body beside its bar, in `width` cells counting the bar:
- * the command wrapped over up to COMMAND_ROWS rows with a dim note of the
- * rest, the background note, a dim note of the output lines left out, then
- * the last `shownLines` output lines (at most SHOWN_LINES), each cut to one row.
+ * The rows of an opened call under its line, top to bottom: the whole
+ * command wrapped to the width under a `$ ` prompt, dim notes, then the
+ * output, one row a line cut at the width.
  */
-export function cardBody(call: HeldCall, width: number, shownLines = SHOWN_LINES): CardBody {
-  const content = width - BAR_CELLS
-  const count = Math.max(0, Math.min(shownLines, SHOWN_LINES))
-  const lines = count === 0 ? [] : call.output.slice(-count)
-  const earlier = call.outputLineCount - lines.length
-  const command = commandBlock(call.command, content)
+export type CallRows = { commandRows: string[]; notes: string[]; lines: string[] }
+
+/** An opened call's rows in `width` cells. A note says where a background call's output goes; another counts the output lines the call did not keep. */
+export function callRows(call: HeldCall, width: number): CallRows {
+  const dropped = call.outputLineCount - call.output.length
   return {
-    commandRows: command.rows,
-    commandNote: command.moreRows > 0 ? fit(moreLinesText(command.moreRows), content) : undefined,
-    backgroundNote: call.status === 'background' ? fit(backgroundNoteText(call.backgroundTaskId), content) : undefined,
-    earlierNote: earlier > 0 ? fit(`${ELLIPSIS} ${earlier} earlier line${earlier === 1 ? '' : 's'}`, content) : undefined,
-    lines: lines.map(line => headOf(line, content)),
+    commandRows: call.command.split('\n').flatMap(line => wrapCells(line, width - PROMPT_CELLS)),
+    notes: [
+      ...(call.status === 'background' ? [fit(backgroundNoteText(call.backgroundTaskId), width)] : []),
+      ...(dropped > 0 ? [fit(`${ELLIPSIS} ${dropped} earlier line${dropped === 1 ? '' : 's'} not kept`, width)] : []),
+    ],
+    lines: call.output.map(line => headOf(line, width)),
   }
 }
 
-/** What an open card of a call in the background says of it. */
-export const backgroundNoteText = (taskId: string) => `Runs in the background as task ${taskId}; its output arrives in the conversation.`
+export const rowCount = (rows: CallRows) => rows.commandRows.length + rows.notes.length + rows.lines.length
 
+/** The rows in view, and where they start: `commandFrom` is the first command row's index, `linesFrom` the first output line's. */
+export type RowsInView = CallRows & { commandFrom: number; linesFrom: number }
+
+/** The `count` rows from row `top` on. */
+export function rowsInView(rows: CallRows, top: number, count: number): RowsInView {
+  const end = top + count
+  const part = <T,>(list: readonly T[], before: number) => list.slice(Math.max(0, top - before), Math.max(0, end - before))
+  const beforeLines = rows.commandRows.length + rows.notes.length
+  return {
+    commandRows: part(rows.commandRows, 0),
+    notes: part(rows.notes, rows.commandRows.length),
+    lines: part(rows.lines, beforeLines),
+    commandFrom: Math.min(top, rows.commandRows.length),
+    linesFrom: Math.max(0, top - beforeLines),
+  }
+}
+
+/**
+ * How an opened call fits `room` rows under its line. All of its rows show
+ * when they fit. When they do not, one row of the band goes to the engine's
+ * `n more` line, `shown` rows show from row `top`, and `below` counts the
+ * rows after them. `lastTop` is the last row that may be first.
+ */
+export type CallWindow = { top: number; shown: number; below: number; lastTop: number; isScrolled: boolean }
+
+export function callWindow(total: number, room: number, top: number): CallWindow {
+  if (total <= room) return { top: 0, shown: total, below: 0, lastTop: 0, isScrolled: false }
+  const shown = Math.max(1, room - 1)
+  const lastTop = total - shown
+  const first = Math.max(0, Math.min(top, lastTop))
+  return { top: first, shown, below: total - first - shown, lastTop, isScrolled: true }
+}
+
+/** What an opened call in the background says of itself. */
+export const backgroundNoteText = (taskId: string) => `Runs in the background as task ${taskId}; its output arrives in the conversation.`
 
 /** The rows the open drawer may take: the band's room less the other plugins' rows. The turn arrows sit in the drawer's own rows. */
 export const drawerRoom = (maxRows: number, otherRows: number) => maxRows - otherRows
@@ -365,61 +365,29 @@ export function otherRowsOf(rows: ReadonlyArray<{ plugin: string; tree: unknown 
   return rows.filter(row => row.plugin !== ownPlugin).reduce((sum, row) => sum + rowsOf(row.tree), 0)
 }
 
-/** One card the open drawer shows, and how many output lines its body shows; undefined for no body. */
-export type CardRoom = { call: HeldCall; bodyLines: number | undefined }
-
-/** What the open drawer shows in the rows it has: the cards, and how many older calls the dim note counts. */
-export type DrawerLayout = { cards: CardRoom[]; earlierCalls: number }
-
-/** The most output lines a body shows in `rows`, with its command rows and its notes; undefined when not even the command fits. */
-function bodyLinesIn(call: HeldCall, rows: number, width: number): number | undefined {
-  const command = commandBlock(call.command, width - BAR_CELLS)
-  const fixedRows = command.rows.length + (command.moreRows > 0 ? 1 : 0) + (call.status === 'background' ? 1 : 0)
-  for (let lines = Math.min(SHOWN_LINES, call.output.length); lines >= 0; lines -= 1) {
-    if (fixedRows + lines + (call.outputLineCount > lines ? 1 : 0) <= rows) return lines
-  }
-  return undefined
-}
+/** What the open drawer lists in the rows it has: the cards, and how many older calls the dim note counts. */
+export type DrawerLayout = { cards: HeldCall[]; earlierCalls: number }
 
 /** The rows the open drawer's rounded border takes: its top and bottom lines. */
 export const FRAME_ROWS = 2
 
 /**
- * Fits the open drawer into `rows` rows, its frame and bar included. The room
- * goes to the frame and the bar, then to the open cards' rows and bodies, the
- * most recently opened first (the last of `expanded`), then a row per other
- * card, the newest first, under a dim `… N earlier calls` row when not all
- * fit. An open card without room for its body's command row shows closed.
- * Without room for the frame, the bar and one card, the bar shows alone,
- * unframed.
+ * Fits the open drawer's list into `rows` rows, its frame and bar included: a
+ * row per card, the newest first, under a dim `… N earlier calls` row when
+ * not all fit. Without room for the frame, the bar and one card, the bar
+ * shows alone, unframed.
  */
-export function drawerLayout(calls: readonly HeldCall[], expanded: readonly string[], rows: number, width = UNBOUNDED): DrawerLayout {
+export function drawerLayout(calls: readonly HeldCall[], rows: number): DrawerLayout {
   const cardRows = rows - FRAME_ROWS - 1
   if (cardRows < 1 || calls.length === 0) return { cards: [], earlierCalls: 0 }
-
-  const bodyLines = new Map<string, number>()
-  let used = 0
-  for (const id of [...expanded].reverse()) {
-    const call = calls.find(one => one.id === id)
-    if (call === undefined) continue
-    // A row stays for the note while other cards are left to list.
-    const noteRow = calls.length - bodyLines.size - 1 > 0 ? 1 : 0
-    const lines = bodyLinesIn(call, cardRows - used - 1 - noteRow, width)
-    if (lines === undefined) continue
-    bodyLines.set(call.id, lines)
-    used += 1 + bodyRows(cardBody(call, width, lines))
-  }
-
-  const others = calls.filter(call => !bodyLines.has(call.id))
-  const left = cardRows - used
-  // With one row for cards, no open card, and more calls than that, the newest card shows without the note.
-  const othersShown = others.length <= left ? others.length : bodyLines.size === 0 && left === 1 ? 1 : Math.max(0, left - 1)
-  const shownOthers = new Set(others.slice(others.length - othersShown).map(call => call.id))
-  const shown = calls.filter(call => bodyLines.has(call.id) || shownOthers.has(call.id))
-  const earlierCalls = calls.length - shown.length
-  const hasNoteRow = earlierCalls > 0 && left - othersShown >= 1
-  return { cards: shown.map(call => ({ call, bodyLines: bodyLines.get(call.id) })), earlierCalls: hasNoteRow ? earlierCalls : 0 }
+  if (calls.length <= cardRows) return { cards: [...calls], earlierCalls: 0 }
+  // With one row, the newest card shows without the note.
+  const shown = cardRows === 1 ? 1 : cardRows - 1
+  return { cards: calls.slice(-shown), earlierCalls: cardRows === 1 ? 0 : calls.length - shown }
 }
+
+/** The rows an opened call needs at the least: the frame, its line, and one row under it. */
+export const OPENED_ROWS = FRAME_ROWS + 2
 
 /** `… 3 earlier calls`, cut to `width`. */
 export const earlierCallsText = (count: number, width: number) => fit(`${ELLIPSIS} ${count} earlier call${count === 1 ? '' : 's'}`, width)
@@ -532,10 +500,9 @@ async function noteEnd($: EngineInterface, id: string, ending: CallEnding, start
   await update($, HELD_CALLS, list => list.map(one => (one.id === id ? endedCall(one, ending, endedAt) : one)))
 }
 
-/** The view with only the held calls' ids in `expanded`. */
+/** The view with the list in place of an opened call that is no longer held. */
 export function prunedView(view: DrawerView, calls: readonly HeldCall[]): DrawerView {
-  const held = new Set(calls.map(call => call.id))
-  return { ...view, expanded: view.expanded.filter(id => held.has(id)) }
+  return view.opened === '' || calls.some(call => call.id === view.opened) ? view : { ...view, opened: '', top: 0 }
 }
 
 /**
@@ -619,17 +586,22 @@ async function copyCall($: EngineInterface, call: HeldCall, surface: RenderSurfa
 
 const press = ($: EngineInterface, change: (view: DrawerView) => DrawerView) => update($, DRAWER_VIEW, change)
 
-/** Opens or closes a card by hand, dropping the ids of calls no longer held. */
+/** Opens a call in place of the list, or goes back to the list from it. */
 async function toggleCard($: EngineInterface, id: string) {
   const calls = await read($, HELD_CALLS)
-  await update($, DRAWER_VIEW, view => prunedView(toggleExpanded(view, id), calls))
+  await update($, DRAWER_VIEW, view => prunedView(toggleOpened(view, id), calls))
 }
 
-/** The view with the card opened, or closed by hand. */
-export function toggleExpanded(view: DrawerView, id: string): DrawerView {
-  if (view.expanded.includes(id)) return { ...view, expanded: view.expanded.filter(one => one !== id) }
-  return { ...view, expanded: [...view.expanded, id] }
+/** The view with the call opened from its first row, or the list when it was the opened one. */
+export function toggleOpened(view: DrawerView, id: string): DrawerView {
+  return { ...view, opened: view.opened === id ? '' : id, top: 0 }
 }
+
+/**
+ * The last row that may be first in the opened call's rows, as last drawn;
+ * undefined while no opened call has more rows than fit.
+ */
+let lastTopDrawn: number | undefined
 
 /**
  * The tool drawer: the main conversation's shell commands leave the
@@ -724,7 +696,23 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
     return next(e)
   })
 
+  // An opened call with more rows than fit is drawn with blank rows under the
+  // frame, one for each row below the last in view, so the band is taller
+  // than its room and the engine asks to scroll it. The hook moves the call's
+  // first row in view and leaves the band's own window at its top.
+  on('ui.scroll', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const lastTop = lastTopDrawn
+    if (lastTop === undefined) return next(e)
+    try {
+      await update($, DRAWER_VIEW, view => ({ ...view, top: scrolledTop(view.top, e.by, e.contentRows, lastTop) }))
+    } catch (error) {
+      logQuietly($, 'scroll the opened command', error)
+    }
+    return {}
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    lastTopDrawn = undefined
     if (e.props.hasSurvey || e.props.view.agentId !== undefined) return next(e)
     const view = await read($, DRAWER_VIEW)
     if (!view.isOn) return next(e)
@@ -745,11 +733,12 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
     const scope = scopeText(view.scope, arrowsTurn)
     // Inside the frame, the border and its padding take two cells a side.
     const framedWidth = e.props.bodyColumns - 2 - 2 * FRAME_PADDING
-    const layout = view.isOpen ? drawerLayout(shown, view.expanded, drawerRoom(e.props.maxRows, await read($, OTHER_BAND_ROWS)), framedWidth) : { cards: [], earlierCalls: 0 }
     const room = drawerRoom(e.props.maxRows, await read($, OTHER_BAND_ROWS))
+    const opened = view.isOpen && room >= OPENED_ROWS ? shown.find(call => call.id === view.opened) : undefined
+    const layout = view.isOpen && opened === undefined ? drawerLayout(shown, room) : { cards: [], earlierCalls: 0 }
     // An empty turn's open frame holds the bar and one dim line.
-    const isFramed = isEmpty ? view.isOpen && room >= FRAME_ROWS + 2 : layout.cards.length > 0
-    const timeCells = elapsedCells(layout.cards.map(card => card.call), now)
+    const isFramed = opened !== undefined || (isEmpty ? view.isOpen && room >= FRAME_ROWS + 2 : layout.cards.length > 0)
+    const timeCells = elapsedCells(layout.cards, now)
     const width = isFramed ? framedWidth : e.props.bodyColumns
     const bar = barTexts(`${view.isOpen ? '▾' : '▸'} ${summaryText(shown, listedNumber)}`, runningText(shown, now), isFramed ? 0 : ARROWS_COLUMN + arrowsCells(scope) + 1, width, view.isOpen && !isFramed ? NO_ROOM_NOTE : undefined)
     const { Box, Button, Code, Text } = $.ui.resolve(e)
@@ -768,13 +757,78 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
         )}
       </Box>
     )
+    const frame = isFramed ? { borderStyle: 'round' as const, paddingX: FRAME_PADDING, ...(isRunning ? { borderColor: RUNNING_COLOR } : { borderDimColor: true }) } : {}
+    /** A call's line as a button: its mark, icon, time and label, under `caret`. */
+    const cardLine = (call: HeldCall, caret: string, lineWidth: number) => {
+      const quiet = { scope: `tool-drawer:row:${call.id}`, color: HOVER_COLOR }
+      const parts = cardParts(call, false, now, lineWidth, timeCells)
+      // A line cut inside its first cells keeps the cut.
+      const lead = caret.slice(0, parts.caret.length)
+      return (
+        <Button
+          key={`tool-drawer:card:${call.id}`}
+          plain
+          dimColor={call.status === 'done'}
+          label={lead + parts.mark + parts.head + parts.command.map(token => token.text).join('')}
+          onPress={() => toggleCard($, call.id)}
+          hover={quiet}
+        >
+          {lead}
+          <Text {...markStyle(call.status)} hover={quiet}>{parts.mark}</Text>
+          {parts.head}
+          {tokenSpans(Text, parts.command, quiet)}
+        </Button>
+      )
+    }
+
+    if (opened !== undefined) {
+      const rows = callRows(opened, width)
+      const fitted = callWindow(rowCount(rows), room - OPENED_ROWS + 1, view.top)
+      if (fitted.isScrolled) lastTopDrawn = fitted.lastTop
+      const inView = rowsInView(rows, fitted.top, fitted.shown)
+      const above = fitted.top === 0 ? '' : `↑ ${fitted.top}`
+      const blocks = blocksInView(outputBlocks(rows.lines, outputLanguage(opened.command, opened.output, opened.status === 'error')), inView.linesFrom, inView.lines.length)
+      return (
+        <Box flexDirection="column">
+          {beneath}
+          <Box flexDirection="column">
+            <Box flexDirection="column" {...frame}>
+              <Box flexDirection="row" columnGap={1}>
+                {cardLine(opened, CLOSE_MARK, width - cells(COPY_LABEL) - 1 - (above === '' ? 0 : cells(above) + 1))}
+                {above === '' ? null : <Text dimColor>{above}</Text>}
+                <Button key={`tool-drawer:copy:${opened.id}`} plain dimColor label={COPY_LABEL} onPress={press => copyCall($, opened, press.surface)} />
+              </Box>
+              {inView.commandRows.length === 0 ? null : (
+                <Box flexDirection="row">
+                  <Text color={ACCENT_COLOR}>{inView.commandRows.map((_, index) => (inView.commandFrom + index === 0 ? '$ ' : '  ')).join('\n')}</Text>
+                  <Code source={inView.commandRows.join('\n')} language="bash" wrap="truncate-end" />
+                </Box>
+              )}
+              {inView.notes.map((note, index) => (
+                <Text key={`tool-drawer:note:${opened.id}:${index}`} dimColor>{note}</Text>
+              ))}
+              {blocks.map((block, index) =>
+                'lines' in block ? (
+                  <Text key={`tool-drawer:output:${opened.id}:${index}`} wrap="truncate-end" {...(opened.status === 'error' ? { color: ERROR_COLOR } : {})}>
+                    {block.lines.join('\n')}
+                  </Text>
+                ) : (
+                  <Code key={`tool-drawer:output:${opened.id}:${index}`} source={block.source} wrap="truncate-end" {...block.language} />
+                ),
+              )}
+            </Box>
+            {/* Placed over the frame's bottom border; it takes no row of its own. */}
+            {arrows}
+          </Box>
+          {fitted.isScrolled ? <Text>{rowsBelowText(fitted.below)}</Text> : null}
+        </Box>
+      )
+    }
+
     return (
       <Box flexDirection="column">
         {beneath}
-        <Box
-          flexDirection="column"
-          {...(isFramed ? { borderStyle: 'round', paddingX: FRAME_PADDING, ...(isRunning ? { borderColor: RUNNING_COLOR } : { borderDimColor: true }) } : {})}
-        >
+        <Box flexDirection="column" {...frame}>
           <Box flexDirection="row" columnGap={1}>
             {/* First on the closed line, so the summary's length never moves the arrows. */}
             {isFramed ? null : arrows}
@@ -790,66 +844,11 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
           </Box>
           {isEmpty && isFramed ? <Text dimColor>{fit(NO_COMMANDS_TEXT, width)}</Text> : null}
           {layout.earlierCalls > 0 ? <Text dimColor>{earlierCallsText(layout.earlierCalls, width)}</Text> : null}
-          {layout.cards.map(({ call, bodyLines }) => {
-            // A card shows open only with its body drawn.
-            const body = bodyLines === undefined ? undefined : cardBody(call, width, bodyLines)
-            const quiet = { scope: `tool-drawer:row:${call.id}`, color: HOVER_COLOR }
-            // An open card's copy button sits on its row, after a gap.
-            const parts = cardParts(call, body !== undefined, now, body === undefined ? width : width - cells(COPY_LABEL) - 1, timeCells)
-            const label = parts.caret + parts.mark + parts.head + parts.command.map(token => token.text).join('')
-            const collapse = () => toggleCard($, call.id)
-            return (
-              <Box key={`tool-drawer:call:${call.id}`} flexDirection="column">
-                <Box flexDirection="row" columnGap={1}>
-                  <Button
-                    key={`tool-drawer:card:${call.id}`}
-                    plain
-                    dimColor={call.status === 'done'}
-                    label={label}
-                    onPress={collapse}
-                    hover={quiet}
-                  >
-                    {parts.caret}
-                    <Text {...markStyle(call.status)} hover={quiet}>{parts.mark}</Text>
-                    {parts.head}
-                    {tokenSpans(Text, parts.command, quiet)}
-                  </Button>
-                  {body === undefined ? null : (
-                    <Button key={`tool-drawer:copy:${call.id}`} plain dimColor label={COPY_LABEL} onPress={press => copyCall($, call, press.surface)} />
-                  )}
-                </Box>
-                {body === undefined ? null : (
-                  <Box flexDirection="row" columnGap={1}>
-                    <Box flexDirection="column">
-                      {Array.from({ length: bodyRows(body) }, (_, index) => (
-                        <Button key={`tool-drawer:bar:${call.id}:${index}`} plain label="┃" onPress={collapse} hover={quiet}>
-                          <Text color={BAR_COLOR} hover={quiet}>┃</Text>
-                        </Button>
-                      ))}
-                    </Box>
-                    <Box flexDirection="column">
-                      <Box flexDirection="row">
-                        <Text color={ACCENT_COLOR}>{['$ ', ...body.commandRows.slice(1).map(() => '  ')].join('\n')}</Text>
-                        <Code source={body.commandRows.join('\n')} language="bash" wrap="truncate-end" />
-                      </Box>
-                      {body.commandNote === undefined ? null : <Text dimColor>{body.commandNote}</Text>}
-                      {body.backgroundNote === undefined ? null : <Text dimColor>{body.backgroundNote}</Text>}
-                      {body.earlierNote === undefined ? null : <Text dimColor>{body.earlierNote}</Text>}
-                      {outputBlocks(body.lines, outputLanguage(call.command, call.output, call.status === 'error')).map((block, index) =>
-                        'lines' in block ? (
-                          <Text key={`tool-drawer:output:${call.id}:${index}`} wrap="truncate-end" {...(call.status === 'error' ? { color: ERROR_COLOR } : {})}>
-                            {block.lines.join('\n')}
-                          </Text>
-                        ) : (
-                          <Code key={`tool-drawer:output:${call.id}:${index}`} source={block.source} wrap="truncate-end" {...block.language} />
-                        ),
-                      )}
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-            )
-          })}
+          {layout.cards.map(call => (
+            <Box key={`tool-drawer:call:${call.id}`} flexDirection="row">
+              {cardLine(call, '▸ ', width)}
+            </Box>
+          ))}
         </Box>
         {/* Placed over the frame's bottom border, the band's last row; it takes no row of its own. */}
         {isFramed ? arrows : null}
@@ -858,7 +857,31 @@ export function registerToolDrawer(on: On, trail: PromptTrail) {
   })
 }
 
-/** One run of an open card's output, one row a shown line: plain lines, or a source the engine highlights. */
+/**
+ * The opened call's first row in view after a move of `by` rows, kept
+ * between its first row and `lastTop`. A move of all the band's rows
+ * (`contentRows`, as Home and End ask for) goes to that end of the call's rows.
+ */
+export function scrolledTop(top: number, by: number, contentRows: number, lastTop: number): number {
+  if (Math.abs(by) >= contentRows) return by < 0 ? 0 : lastTop
+  return Math.max(0, Math.min(lastTop, top + by))
+}
+
+/**
+ * The fewest blank rows under the frame of an opened call with more rows
+ * than fit. The band scrolls only while its tree is taller than its room,
+ * and the frame with the engine's `n more` line fills that room less one.
+ */
+export const LEAST_ROWS_BELOW = 2
+
+/**
+ * The blank rows drawn under the frame of an opened call with more rows than
+ * fit: one for each row below the last in view, so the engine's `n more`
+ * line counts them, and never fewer than LEAST_ROWS_BELOW.
+ */
+export const rowsBelowText = (below: number) => Array.from({ length: Math.max(LEAST_ROWS_BELOW, below) }, () => ' ').join('\n')
+
+/** One run of an opened call's output, one row a shown line: plain lines, or a source the engine highlights. */
 export type OutputBlock = { lines: string[] } | { source: string; language: OutputLanguage }
 
 const HUNK_COUNTS = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/
@@ -916,6 +939,43 @@ export function outputBlocks(lines: readonly string[], language: OutputLanguage 
     markers.forEach(plain)
   }
   return blocks
+}
+
+/**
+ * The `count` rows of the blocks from row `from` on. A diff block cut at its
+ * start or end gets a hunk header that counts the lines left and starts
+ * where they start.
+ */
+export function blocksInView(blocks: readonly OutputBlock[], from: number, count: number): OutputBlock[] {
+  const inView: OutputBlock[] = []
+  let skip = from
+  let left = count
+  for (const block of blocks) {
+    if (left <= 0) break
+    const isDiff = 'source' in block && 'format' in block.language
+    const all = 'lines' in block ? block.lines : block.source.split('\n')
+    const rows = isDiff ? all.slice(1) : all
+    if (skip >= rows.length) {
+      skip -= rows.length
+      continue
+    }
+    const shown = rows.slice(skip, skip + left)
+    left -= shown.length
+    if ('lines' in block) inView.push({ lines: shown })
+    else if (!isDiff) inView.push({ source: shown.join('\n'), language: block.language })
+    else inView.push({ source: [hunkHeader(all[0] ?? '', rows.slice(0, skip), shown), ...shown].join('\n'), language: block.language })
+    skip = 0
+  }
+  return inView
+}
+
+/** A hunk's header for the lines `shown` of it, after the lines `skipped`. */
+function hunkHeader(header: string, skipped: readonly string[], shown: readonly string[]): string {
+  const counts = HUNK_COUNTS.exec(header)
+  if (counts === null) return header
+  const olds = (lines: readonly string[]) => lines.filter(line => !line.startsWith('+')).length
+  const news = (lines: readonly string[]) => lines.filter(line => !line.startsWith('-')).length
+  return `@@ -${Number(counts[1]) + olds(skipped)},${olds(shown)} +${Number(counts[3]) + news(skipped)},${news(shown)} @@${counts[5] ?? ''}`
 }
 
 /** A card's label parts as styled Text spans, each taking `hover`'s one colour while its row is under the pointer. */

@@ -4,7 +4,6 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { HeldCall } from '../types'
 import {
   callsInScope,
-  cardBody,
   cardText,
   drawerLayout,
   durationText,
@@ -16,7 +15,15 @@ import {
   MAX_KEPT_LINES,
   NEW_VIEW,
   prunedView,
-  toggleExpanded,
+  toggleOpened,
+  callRows,
+  rowCount,
+  rowsInView,
+  callWindow,
+  blocksInView,
+  rowsBelowText,
+  LEAST_ROWS_BELOW,
+  scrolledTop,
   arrowsCells,
   NO_COMMANDS_TEXT,
   listedTurn,
@@ -27,18 +34,14 @@ import {
   backgroundNoteText,
   restoredCalls,
   cardParts,
-  commandBlock,
-  COMMAND_ROWS,
   outputBlocks,
   wrapCells,
-  bodyRows,
   elapsedCells,
   TOOL_ICON,
   copyText,
   runningText,
   barTexts,
   NO_ROOM_NOTE,
-  SHOWN_LINES,
   startedCall,
   summaryText,
   switched,
@@ -209,7 +212,6 @@ test('a call is kept running, then done with its output and duration', async ($,
   await band.press({ key: 'tool-drawer:card:c1' })
   expect(await band.find({ type: 'Code' })).toMatchObject({ props: { source: 'ls', language: 'bash' } })
   expect(await band.find({ type: 'Text', text: 'a\nb\nwarn' })).toBeDefined()
-  expect(await band.findAll({ type: 'Button', text: '┃' })).toHaveLength(4)
   expect(await band.find({ type: 'Text', text: '$ ' })).toMatchObject({ props: { color: 'suggestion' } })
   expect(await band.find({ type: 'Text', text: 'ls' })).toMatchObject({ props: { color: 'suggestion' } })
 })
@@ -233,22 +235,28 @@ test('a failed call leaves its card closed; a refused one is declined', async ($
   expect(await band.find({ type: 'Text', text: /declined/ })).toBeDefined()
 })
 
-test('a click opens a failed card and shows its error, and a second click closes it', async ($, on) => {
+test('a click opens a failed call in place of the list and shows its error, and a click on its line goes back', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   await finishCall(world, await startCall($, world, 'c1'), 'c1', { error: 'Exit code 2\nboom' })
+  await finishCall(world, await startCall($, world, 'c2'), 'c2')
   const band = await mountBand($)
   await band.press({ key: 'tool-drawer:card:c1' })
-  expect(String((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label)).toMatch(/^▾ ✗ 󰯠/u)
+  expect(String((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label)).toMatch(/^✕ ✗ 󰯠/u)
   expect(await band.find({ type: 'Text', text: /(^|\n)boom(\n|$)/ })).toBeDefined()
+  // The list and its bar give their rows to the opened call.
+  expect(await band.find({ key: 'tool-drawer:card:c2' })).toBeUndefined()
+  expect(await band.find({ key: 'tool-drawer:toggle' })).toBeUndefined()
   await band.press({ key: 'tool-drawer:card:c1' })
   expect(await band.find({ type: 'Text', text: /(^|\n)boom(\n|$)/ })).toBeUndefined()
+  expect(String((await band.find({ key: 'tool-drawer:card:c2' }))?.props.label)).toMatch(/^▸ ✓/u)
 })
 
-test('toggleExpanded adds or removes the id in expanded', () => {
-  const opened = toggleExpanded(NEW_VIEW, 'c1')
-  expect(opened.expanded).toEqual(['c1'])
-  expect(toggleExpanded(opened, 'c1').expanded).toEqual([])
+test('toggleOpened opens a call from its first row, or goes back to the list', () => {
+  const opened = toggleOpened({ ...NEW_VIEW, top: 7 }, 'c1')
+  expect(opened).toMatchObject({ opened: 'c1', top: 0 })
+  expect(toggleOpened({ ...opened, top: 4 }, 'c1')).toMatchObject({ opened: '', top: 0 })
+  expect(toggleOpened(opened, 'c2')).toMatchObject({ opened: 'c2', top: 0 })
 })
 
 test('a call cut short by an abort, or stopped with Esc, is interrupted', async ($, on) => {
@@ -585,16 +593,16 @@ test('scope follows the arrows, and the scope button switches to all turns', asy
   expect(await band.find({ key: 'tool-drawer:card:c2' })).toBeDefined()
 })
 
-test('a card opens and closes on a press', async ($, on) => {
+test('a call opens and closes on a press', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   await finishCall(world, await startCall($, world, 'c1', 'ls'), 'c1')
   const band = await mountBand($)
   await band.press({ key: 'tool-drawer:card:c1' })
-  expect((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label).toMatch(/^▾/)
-  expect(await band.find({ key: 'tool-drawer:bar:c1:0' })).toBeDefined()
+  expect((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label).toMatch(/^✕/)
+  expect(await band.find({ key: 'tool-drawer:copy:c1' })).toBeDefined()
   await band.press({ key: 'tool-drawer:card:c1' })
-  expect(await band.find({ key: 'tool-drawer:bar:c1:0' })).toBeUndefined()
+  expect(await band.find({ key: 'tool-drawer:copy:c1' })).toBeUndefined()
 })
 
 test('the drawer opens on a new turn’s first call until the person opens or closes it by hand', async ($, on) => {
@@ -732,7 +740,7 @@ test('a card shows its description in place of the command, and the command when
   expect(cardText(described, false, 0, 80)).toBe('▸ ✓ 󰯠  0.4s  Show working tree status')
   expect(cardText(described, true, 0, 80)).toBe('▾ ✓ 󰯠  0.4s  Show working tree status')
   expect(cardText(described, false, 0, 17)).toBe('▸ ✓ 󰯠  0.4s  Sho…')
-  expect(cardBody(described, 80).commandRows).toEqual(['git status --short'])
+  expect(callRows(described, 80).commandRows).toEqual(['git status --short'])
   expect(cardText(call({ status: 'done', durationMs: 400, description: '' }), false, 0, 80)).toBe('▸ ✓ 󰯠  0.4s  ls -la')
   expect(runningText([call({ ...described, status: 'running', startedAt: 0 })], 2_000)).toBe('Show working tree status 2s')
 })
@@ -748,14 +756,41 @@ test('a live call keeps its description', async ($, on) => {
   await band.unmount()
 })
 
-test('cardBody shows the last lines with a note of the earlier ones', () => {
+test('callRows gives the whole command, a note of lines not kept, and every kept line', () => {
   const lines = Array.from({ length: 40 }, (_, n) => `l${n}`)
-  const body = cardBody(call({ output: lines, outputLineCount: 240 }), 80)
-  expect(body.commandRows).toEqual(['ls -la'])
-  expect(body.lines).toHaveLength(30)
-  expect(body.lines[0]).toBe('l10')
-  expect(body.earlierNote).toBe('… 210 earlier lines')
-  expect(cardBody(call({ output: ['x'], outputLineCount: 1 }), 80).earlierNote).toBeUndefined()
+  const rows = callRows(call({ output: lines, outputLineCount: 240 }), 80)
+  expect(rows.commandRows).toEqual(['ls -la'])
+  expect(rows.lines).toHaveLength(40)
+  expect(rows.notes).toEqual(['… 200 earlier lines not kept'])
+  expect(rowCount(rows)).toBe(42)
+  expect(callRows(call({ output: ['x'], outputLineCount: 1 }), 80).notes).toEqual([])
+  expect(callRows(call({ output: ['x'.repeat(100)], outputLineCount: 1 }), 20).lines[0]).toHaveLength(20)
+})
+
+test('callWindow shows every row that fits, or a window with one row left for the engine’s line', () => {
+  expect(callWindow(5, 8, 3)).toEqual({ top: 0, shown: 5, below: 0, lastTop: 0, isScrolled: false })
+  expect(callWindow(31, 8, 0)).toEqual({ top: 0, shown: 7, below: 24, lastTop: 24, isScrolled: true })
+  expect(callWindow(31, 8, 10)).toMatchObject({ top: 10, below: 14 })
+  expect(callWindow(31, 8, 99)).toMatchObject({ top: 24, below: 0 })
+  expect(rowsBelowText(3).split('\n')).toHaveLength(3)
+  // At the end rows still stay under the frame, so the band is taller than its room and scrolls back.
+  expect(rowsBelowText(0).split('\n')).toHaveLength(LEAST_ROWS_BELOW)
+  expect(rowsBelowText(1).split('\n')).toHaveLength(LEAST_ROWS_BELOW)
+})
+
+test('scrolledTop moves by rows between the ends, and a move of the whole band goes to an end', () => {
+  expect(scrolledTop(10, 3, 14, 110)).toBe(13)
+  expect(scrolledTop(2, -5, 14, 110)).toBe(0)
+  expect(scrolledTop(108, 5, 14, 110)).toBe(110)
+  expect(scrolledTop(110, -14, 14, 110)).toBe(0)
+  expect(scrolledTop(0, 14, 14, 110)).toBe(110)
+})
+
+test('rowsInView cuts the command, the notes and the output at the window', () => {
+  const rows = { commandRows: ['a', 'b'], notes: ['n'], lines: ['1', '2', '3', '4'] }
+  expect(rowsInView(rows, 0, 4)).toEqual({ commandRows: ['a', 'b'], notes: ['n'], lines: ['1'], commandFrom: 0, linesFrom: 0 })
+  expect(rowsInView(rows, 1, 3)).toEqual({ commandRows: ['b'], notes: ['n'], lines: ['1'], commandFrom: 1, linesFrom: 0 })
+  expect(rowsInView(rows, 5, 2)).toEqual({ commandRows: [], notes: [], lines: ['3', '4'], commandFrom: 2, linesFrom: 2 })
 })
 
 test('isHeld only while on and only for a kept call', () => {
@@ -775,59 +810,98 @@ test('switched turns the drawer on and off and reports its state', () => {
 // --- Fitting the band -----------------------------------------------------
 
 const layoutRows = (layout: ReturnType<typeof drawerLayout>): number =>
-  1 +
-  (layout.cards.length > 0 ? FRAME_ROWS : 0) +
-  (layout.earlierCalls > 0 ? 1 : 0) +
-  layout.cards.reduce((rows, { call: one, bodyLines }) => {
-    if (bodyLines === undefined) return rows + 1
-    return rows + 2 + bodyLines + (one.outputLineCount > bodyLines ? 1 : 0)
-  }, 0)
+  1 + (layout.cards.length > 0 ? FRAME_ROWS : 0) + (layout.earlierCalls > 0 ? 1 : 0) + layout.cards.length
 
 const longCall = (id: string, lines = 30) =>
   call({ id, output: Array.from({ length: lines }, (_, n) => `l${n}`), outputLineCount: lines })
 
-test('a 30-line body in a 12-row band leaves the rows beneath the drawer clear', () => {
-  const room = drawerRoom(12, 1)
-  const layout = drawerLayout([longCall('a')], ['a'], room)
-  expect(layoutRows(layout)).toBeLessThanOrEqual(room)
-  // Frame, bar, card, command row, note, then the last lines.
-  expect(layout.cards[0]?.bodyLines).toBe(room - 6)
-  expect(cardBody(longCall('a'), 80, room - 6).earlierNote).toBe(`… ${30 - (room - 6)} earlier lines`)
-})
+/** The rows the drawn band takes outside the drawer's frame. */
+const rowsOutsideFrame = async (band: { drawn: () => Promise<unknown> }) => {
+  const drawn = await band.drawn()
+  return rowsOf(drawn) - rowsOf(frameIn(drawn))
+}
+
+/** A person's wheel or keys asking the band to move `by` rows. */
+const scrollBand = ($: Engine, by: number) =>
+  $.ui.scroll({ component: 'AbovePrompt', requestId: 'band', offset: Math.max(0, by), by, bodyRows: 11, contentRows: 40, origin: 'person' } as never)
 
 test('many cards in a small band show the newest under a note of the earlier ones', () => {
   const calls = Array.from({ length: 10 }, (_, n) => call({ id: `c${n}` }))
-  const layout = drawerLayout(calls, [], 7)
-  expect(layout.cards.map(one => one.call.id)).toEqual(['c7', 'c8', 'c9'])
+  const layout = drawerLayout(calls, 7)
+  expect(layout.cards.map(one => one.id)).toEqual(['c7', 'c8', 'c9'])
   expect(layout.earlierCalls).toBe(7)
   expect(layoutRows(layout)).toBe(7)
   expect(earlierCallsText(7, 80)).toBe('… 7 earlier calls')
 })
 
-test('the newest expanded card gets the room first', () => {
-  const layout = drawerLayout([longCall('a'), longCall('b')], ['a', 'b'], 12)
-  expect(layout.cards.map(one => one.bodyLines)).toEqual([undefined, 5])
-  expect(layoutRows(layout)).toBeLessThanOrEqual(12)
+test('a roomy band lists every card; a tiny one shows the bar alone', () => {
+  expect(drawerLayout([longCall('a'), longCall('b')], 60)).toMatchObject({ earlierCalls: 0, cards: [{ id: 'a' }, { id: 'b' }] })
+  expect(drawerLayout([longCall('a')], 3)).toEqual({ cards: [], earlierCalls: 0 })
+  expect(drawerLayout([longCall('a'), longCall('b')], 4)).toMatchObject({ earlierCalls: 0, cards: [{ id: 'b' }] })
 })
 
-test('a roomy band shows a body’s 30 lines; a tiny one shows the bar alone', () => {
-  expect(drawerLayout([longCall('a', 50)], ['a'], 60).cards[0]?.bodyLines).toBe(SHOWN_LINES)
-  expect(drawerLayout([longCall('a')], ['a'], 3)).toEqual({ cards: [], earlierCalls: 0 })
-  expect(drawerLayout([longCall('a')], [], 4).cards).toHaveLength(1)
-})
-
-test('in a 12-row band the arrows stay under an expanded 30-line card', async ($, on) => {
+test('an opened 30-line call fills a 12-row band from its command, with a blank row under the frame for each row below', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   const out = Array.from({ length: 30 }, (_, n) => `line ${n}`).join('\n')
   await finishCall(world, await startCall($, world, 'c1', 'seq 30'), 'c1', { stdout: out })
   const band = await mountBand($, { maxRows: 12, scroll: { offset: 0, bodyRows: 11 } })
+  const outside = await rowsOutsideFrame(band)
   await band.press({ key: 'tool-drawer:card:c1' })
   const frame = frameIn(await band.drawn())
-  expect(rowsOf(frame)).toBeGreaterThan(FRAME_ROWS)
-  expect(rowsOf(frame)).toBeLessThanOrEqual(drawerRoom(12, 0))
-  expect(await band.find({ type: 'Text', text: /(^|\n)line 29(\n|$)/ })).toBeDefined()
-  expect(await band.find({ type: 'Text', text: /(^|\n)line 0(\n|$)/ })).toBeUndefined()
+  // The frame and the engine's `n more` line take the band's 12 rows.
+  expect(rowsOf(frame)).toBe(drawerRoom(12, 0) - 1)
+  expect(await band.find({ type: 'Code' })).toMatchObject({ props: { source: 'seq 30', language: 'bash' } })
+  expect(await band.find({ type: 'Text', text: /^line 0\n/ })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /(^|\n)line 29(\n|$)/ })).toBeUndefined()
+  // 31 rows, 8 in view.
+  expect((await rowsOutsideFrame(band)) - outside).toBe(23)
+})
+
+test('the wheel moves an opened call’s rows under its line, and stops at its ends', async ($, on) => {
+  const world = session(on)
+  let engineMoves = 0
+  on('ui.scroll', () => ((engineMoves += 1), {}))
+  await prompt($, 'p1')
+  const out = Array.from({ length: 30 }, (_, n) => `line ${n}`).join('\n')
+  await finishCall(world, await startCall($, world, 'c1', 'seq 30'), 'c1', { stdout: out })
+  const band = await mountBand($, { maxRows: 12, scroll: { offset: 0, bodyRows: 11 } })
+
+  const outside = await rowsOutsideFrame(band)
+  // The list is the engine's to scroll.
+  await scrollBand($, 1)
+  expect(engineMoves).toBe(1)
+
+  await band.press({ key: 'tool-drawer:card:c1' })
+  await scrollBand($, 5)
+  expect(engineMoves).toBe(1)
+  expect(await band.find({ type: 'Text', text: /^line 4\n/ })).toBeDefined()
+  expect(await band.find({ type: 'Code' })).toBeUndefined()
+  expect(await band.find({ type: 'Text', text: '↑ 5' })).toMatchObject({ props: { dimColor: true } })
+  expect(String((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label)).toMatch(/^✕ ✓/u)
+
+  await scrollBand($, 400)
+  expect(await band.find({ type: 'Text', text: /(^|\n)line 29$/ })).toBeDefined()
+  expect((await rowsOutsideFrame(band)) - outside).toBe(LEAST_ROWS_BELOW)
+  await scrollBand($, -400)
+  expect(await band.find({ type: 'Code' })).toMatchObject({ props: { source: 'seq 30' } })
+  expect(await band.find({ type: 'Text', text: /^↑/ })).toBeUndefined()
+})
+
+test('an opened call that fits draws no row under the frame and leaves the wheel to the engine', async ($, on) => {
+  const world = session(on)
+  let engineMoves = 0
+  on('ui.scroll', () => ((engineMoves += 1), {}))
+  await prompt($, 'p1')
+  await finishCall(world, await startCall($, world, 'c1', 'ls'), 'c1', { stdout: 'a\nb\n' })
+  const band = await mountBand($)
+  const outside = await rowsOutsideFrame(band)
+  await band.press({ key: 'tool-drawer:card:c1' })
+  // Frame, the call's line, the command, two output lines.
+  expect(rowsOf(frameIn(await band.drawn()))).toBe(FRAME_ROWS + 4)
+  expect(await rowsOutsideFrame(band)).toBe(outside)
+  await scrollBand($, 1)
+  expect(engineMoves).toBe(1)
 })
 
 // --- Room left by other plugins' band rows --------------------------------
@@ -879,8 +953,9 @@ test('with another plugin’s 3-row row in the band, the drawer and the arrows f
   await band.press({ key: 'tool-drawer:card:c1' })
   const frame = frameIn(await band.drawn())
   expect(rowsOf(frame)).toBeGreaterThan(FRAME_ROWS)
-  expect(rowsOf(frame) + 3).toBeLessThanOrEqual(12)
-  expect(await band.find({ type: 'Text', text: /(^|\n)line 29(\n|$)/ })).toBeDefined()
+  // The other plugin's 3 rows, the frame, and the engine's `n more` line.
+  expect(rowsOf(frame) + 3 + 1).toBe(12)
+  expect(await band.find({ type: 'Text', text: /^line 0\n/ })).toBeDefined()
 })
 
 // --- The running command on the bar ---------------------------------------
@@ -967,16 +1042,16 @@ test('the drawer draws a description\'s words in their role styles', async ($, o
   await band.unmount()
 })
 
-test('a click on an open card\'s side bar collapses it; its text is no button; the copy button still copies', async ($, on) => {
+test('an opened call\'s text is no button; its copy button shows only while it is open', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   await finishCall(world, await startCall($, world, 'c1', 'ls'), 'c1', { stdout: 'a\nb\n' })
   const band = await mountBand($)
   await band.press({ key: 'tool-drawer:card:c1' })
   expect(await band.findAll({ type: 'Button', text: 'a\nb' })).toHaveLength(0)
+  expect(await band.findAll({ type: 'Button' })).toHaveLength(2 + 3)
   expect(await band.find({ key: 'tool-drawer:copy:c1' })).toBeDefined()
-  await band.press({ key: 'tool-drawer:bar:c1:2' })
-  expect(await band.find({ key: 'tool-drawer:bar:c1:0' })).toBeUndefined()
+  await band.press({ key: 'tool-drawer:card:c1' })
   expect(await band.find({ key: 'tool-drawer:copy:c1' })).toBeUndefined()
 })
 
@@ -1134,7 +1209,7 @@ test('a command that throws surfaces its own error when the bookkeeping fails to
 
 // --- Declined against failed -------------------------------------------------
 
-test('a command that ran and failed is failed however quickly it ended, and its card stays closed', async ($, on) => {
+test('a command that ran and failed is failed however quickly it ended, and its call stays in the list', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   await finishCall(world, await startCall($, world, 'c1', 'ls /nonexistent'), 'c1', { error: 'Exit code 1\nls: /nonexistent: No such file or directory' })
@@ -1157,9 +1232,10 @@ test('a command declined at the dialog never ran and is declined', async ($, on)
 
 // --- The view keeps only held calls ------------------------------------------
 
-test('prunedView drops the ids of calls no longer held', () => {
-  const view = { ...NEW_VIEW, expanded: ['a', 'gone', 'b'] }
-  expect(prunedView(view, [call({ id: 'a' }), call({ id: 'b' })])).toMatchObject({ expanded: ['a', 'b'] })
+test('prunedView goes back to the list when the opened call is no longer held', () => {
+  const view = { ...NEW_VIEW, opened: 'gone', top: 3 }
+  expect(prunedView(view, [call({ id: 'a' })])).toMatchObject({ opened: '', top: 0 })
+  expect(prunedView({ ...view, opened: 'a' }, [call({ id: 'a' })])).toMatchObject({ opened: 'a', top: 3 })
 })
 
 test('a call that fails after its conversation was cleared leaves the new one alone', async ($, on) => {
@@ -1224,10 +1300,11 @@ test('endingOf reads a background task id; a read-back call with one is in the b
   expect(restoredCalls(past, new Set(), new Set())[0]).toMatchObject({ status: 'background', backgroundTaskId: 'b2' })
 })
 
-test('a background card’s note takes its row in the layout', () => {
+test('a background call’s note takes a row between the command and the output', () => {
   const background = { ...longCall('a'), status: 'background' as const, backgroundTaskId: 'b1' }
-  const layout = drawerLayout([background], ['a'], 12)
-  expect(layout.cards[0]?.bodyLines).toBe(12 - FRAME_ROWS - 1 - 1 - 1 - 1 - 1)
+  const rows = callRows(background, 200)
+  expect(rows.notes).toEqual([backgroundNoteText('b1')])
+  expect(rowCount(rows)).toBe(1 + 1 + 30)
 })
 
 // --- Restored output, open cards first, one command column ------------------
@@ -1248,41 +1325,19 @@ test('a restored call carries its output and its ending as the conversation read
   expect(failed).toMatchObject({ status: 'error', output: ['Exit code 1', 'ls: /nonexistent: No such file or directory'] })
 })
 
-test('an open card takes the room before older closed cards, the most recently opened first', () => {
-  const calls = Array.from({ length: 22 }, (_, n) => call({ id: `c${n}`, status: 'done', output: ['a', 'b'], outputLineCount: 2 }))
-  // 9 rows: frame and bar take 3, leaving 6 for cards.
-  const layout = drawerLayout(calls, ['c3'], 9)
-  const open = layout.cards.find(card => card.call.id === 'c3')
-  expect(open?.bodyLines).toBe(2)
-  const rows = layout.cards.length + (layout.earlierCalls > 0 ? 1 : 0) + 1 + 2
-  expect(rows).toBeLessThanOrEqual(6)
-  expect(layout.earlierCalls).toBe(22 - layout.cards.length)
-  expect(layout.cards.at(-1)?.call.id).toBe('c21')
-
-  const two = drawerLayout(calls, ['c3', 'c5'], 7)
-  expect(two.cards.find(card => card.call.id === 'c5')?.bodyLines).toBeDefined()
-  expect(two.cards.find(card => card.call.id === 'c3')?.bodyLines).toBeUndefined()
-})
-
-test('an open card without room for its body draws closed, never open and empty', async ($, on) => {
+test('an opened call without room for one row under its line shows the list', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   for (const id of ['c1', 'c2', 'c3', 'c4']) await finishCall(world, await startCall($, world, id, `echo ${id}`), id, { stdout: 'x\n' })
   await (await mountBand($, { maxRows: 20 })).press({ key: 'tool-drawer:card:c1' })
-  // In a smaller band the oldest card, open, still shows with its body; closed cards give way.
+  // In a smaller band the opened call still shows alone.
   const band = await mountBand($, { maxRows: 8 })
-  expect(String((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label)).toMatch(/^▾/)
-  expect(await band.find({ key: 'tool-drawer:bar:c1:0' })).toBeDefined()
-  expect(await band.find({ key: 'tool-drawer:card:c2' })).toBeUndefined()
-  expect(await band.find({ key: 'tool-drawer:card:c4' })).toBeDefined()
+  expect(String((await band.find({ key: 'tool-drawer:card:c1' }))?.props.label)).toMatch(/^✕/)
+  expect(await band.find({ key: 'tool-drawer:card:c4' })).toBeUndefined()
 
-  const tiny = drawerLayout([call({ id: 'a', output: ['x'], outputLineCount: 1 })], ['a'], 4)
-  expect(tiny.cards).toEqual([{ call: expect.objectContaining({ id: 'a' }), bodyLines: undefined }])
-  const cramped = await mountBand($, { maxRows: 5 })
-  for (const found of await cramped.findAll({ type: 'Button' })) {
-    const label = String(found.props.label)
-    if (label.startsWith('▾ ✓')) expect(await cramped.find({ key: String(found.props.key).replace('card', 'body') + ':command' })).toBeDefined()
-  }
+  const cramped = await mountBand($, { maxRows: 3 })
+  expect(await cramped.find({ key: 'tool-drawer:copy:c1' })).toBeUndefined()
+  expect(await cramped.find({ key: 'tool-drawer:toggle' })).toBeDefined()
 })
 
 test('cards with and without a time start their commands at one column', () => {
@@ -1305,15 +1360,21 @@ test('wrapCells splits a line by cells and keeps an empty line as one row', () =
   expect(wrapCells('漢字漢', 3)).toEqual(['漢', '字', '漢'])
 })
 
-test('the command block keeps line breaks, wraps long lines, and stops at COMMAND_ROWS with a count of the rest', () => {
-  expect(commandBlock("python3 - <<'EOF'\nprint(1)\nEOF", 40)).toEqual({ rows: ["python3 - <<'EOF'", 'print(1)', 'EOF'], moreRows: 0 })
-  expect(commandBlock('x'.repeat(25), 12).rows).toEqual(['x'.repeat(10), 'x'.repeat(10), 'x'.repeat(5)])
-  const long = commandBlock(Array.from({ length: 12 }, (_, n) => `line ${n}`).join('\n'), 40)
-  expect(long.rows).toHaveLength(COMMAND_ROWS)
-  expect(long.moreRows).toBe(12 - COMMAND_ROWS)
-  const body = cardBody(call({ command: Array.from({ length: 12 }, (_, n) => `l${n}`).join('\n'), output: ['out'], outputLineCount: 1 }), 40)
-  expect(body.commandNote).toBe(`… ${12 - COMMAND_ROWS} more lines`)
-  expect(bodyRows(body)).toBe(COMMAND_ROWS + 1 + 1)
+test('an opened call\'s command keeps its line breaks and wraps long lines, every row of it', () => {
+  expect(callRows(call({ command: "python3 - <<'EOF'\nprint(1)\nEOF" }), 40).commandRows).toEqual(["python3 - <<'EOF'", 'print(1)', 'EOF'])
+  expect(callRows(call({ command: 'x'.repeat(25) }), 12).commandRows).toEqual(['x'.repeat(10), 'x'.repeat(10), 'x'.repeat(5)])
+  expect(callRows(call({ command: Array.from({ length: 12 }, (_, n) => `l${n}`).join('\n') }), 40).commandRows).toHaveLength(12)
+})
+
+test('blocksInView cuts plain and highlighted runs at the window, and a cut hunk starts where its lines start', () => {
+  const lines = ['diff --git a/V b/V', '@@ -10,4 +10,4 @@ top', ' a', '-b', '+c', ' d', ' e']
+  const blocks = outputBlocks(lines, { format: 'diff' })
+  expect(blocksInView(blocks, 0, 7)).toEqual(blocks)
+  expect(blocksInView(blocks, 1, 3)).toEqual([{ lines: ['@@ -10,4 +10,4 @@ top'] }, { source: '@@ -10,2 +10,1 @@ top\n a\n-b', language: { format: 'diff' } }])
+  expect(blocksInView(blocks, 4, 2)).toEqual([{ source: '@@ -12,1 +11,2 @@ top\n+c\n d', language: { format: 'diff' } }])
+  const json = outputBlocks(['{', '"a": 1', '}'], { language: 'json' })
+  expect(blocksInView(json, 1, 1)).toEqual([{ source: '"a": 1', language: { language: 'json' } }])
+  expect(blocksInView([{ lines: ['x', 'y', 'z'] }], 1, 5)).toEqual([{ lines: ['y', 'z'] }])
 })
 
 test('output blocks draw a diff hunk header as a plain row and recount a cut hunk', () => {
@@ -1333,17 +1394,13 @@ test('rowsOf counts a Code by its drawn lines: a diff\'s hunk headers take none'
   expect(rowsOf({ type: 'Box', props: { flexDirection: 'column' }, children: [{ type: 'Text', props: {}, children: ['x\ny'] }, { type: 'Code', props: { source: 'p\nq' } }] })).toBe(4)
 })
 
-test('an open card\'s bar has one row a body row, and the drawn body fits the band', async ($, on) => {
+test('an opened call draws its whole command, and its frame fits the band', async ($, on) => {
   const world = session(on)
   await prompt($, 'p1')
   await finishCall(world, await startCall($, world, 'c1', "cat <<'EOF'\na\nb\nEOF"), 'c1', { stdout: Array.from({ length: 40 }, (_, n) => `l${n}`).join('\n') })
   const band = await mountBand($, { maxRows: 16 })
   await band.press({ key: 'tool-drawer:card:c1' })
-  const bars = await band.findAll({ type: 'Button', text: '┃' })
-  const frame = frameIn(await band.drawn())
-  expect(rowsOf(frame)).toBeLessThanOrEqual(drawerRoom(16, 0))
-  // Frame, bar line and card row, then one bar row per body row.
-  expect(bars.length).toBe(rowsOf(frame) - FRAME_ROWS - 2)
+  expect(rowsOf(frameIn(await band.drawn()))).toBe(drawerRoom(16, 0) - 1)
   expect(await band.find({ type: 'Code' })).toMatchObject({ props: { source: "cat <<'EOF'\na\nb\nEOF", language: 'bash', wrap: 'truncate-end' } })
 })
 

@@ -9,7 +9,7 @@ sc-mods is a Claude Code plugin that changes the terminal interface: it draws th
 | Feature | What you see |
 |---|---|
 | Mermaid diagrams | A mermaid code block in a reply is drawn as Unicode boxes and arrows. The model still sees the source. |
-| Tool drawer | Claude's shell commands leave the conversation and list in a drawer above the prompt. Click a command to read its output. |
+| Tool drawer | Claude's shell commands leave the conversation and list in a drawer above the prompt. Click a command to read its full output, which scrolls. |
 | Prompt jump | `◀` and `▶` buttons scroll the conversation to your previous or next prompt. |
 | Turn lines | A dashed `Turn N` line sits above each of your prompts after the first. |
 | Copy a reply | A `⧉ copy` button under each reply copies its markdown. In the drawer, the same button copies an open command with its output. |
@@ -49,7 +49,7 @@ The mods work without a command. Ask Claude for a diagram in a mermaid code bloc
 | Action | Result |
 |---|---|
 | Click the `Tool Usage` line | Opens or closes the drawer |
-| Click a command in the drawer | Shows the full command and its output |
+| Click a command in the drawer | Shows the full command and its output in place of the list. The wheel scrolls a long output. Click the command's line again to go back. |
 | Click `◀` or `▶` | Scrolls to the previous or next prompt, and lists that prompt's commands |
 | Click `⧉ copy` | Copies the reply's markdown, or an open command with its output |
 | `/tool-drawer off` | Puts shell commands back in the conversation. `/tool-drawer on` reverses it. The choice is kept for later sessions. |
@@ -77,6 +77,6 @@ Read [`hooks/register.ts`](hooks/register.ts) and [`bin/merman-cli`](bin/merman-
 - The drawer holds only the main conversation's shell commands, not a subagent's, and shows a command's output after the command ends.
 - A diagram that merman cannot read, or that does not fit the terminal's width, stays as mermaid source.
 - The `show_image` and `mermaid` tools need macOS `sips`. On other systems Claude does not see them.
-- The drawer keeps the last 200 commands of a session and the last 200 output lines of each.
+- The drawer keeps the last 200 commands of a session and the last 2000 output lines of each.
 
 The [reference](docs/reference.md#limitations) lists the rest, and has the development and test commands.

@@ -1,7 +1,7 @@
 // What a shell command's output is written in, read from the command and the
 // output alone: a unified diff, JSON, or the file a single-file reader printed.
 
-/** How an open card highlights its output: as diff hunks, as a language, or by a file's path. */
+/** How an opened call's output is highlighted: as diff hunks, as a language, or by a file's path. */
 export type OutputLanguage = { format: 'diff' } | { language: string } | { path: string }
 
 // Commands that print unified diffs.
@@ -27,7 +27,7 @@ function isJson(text: string): boolean {
 }
 
 /**
- * The language an open card's output is highlighted in, or undefined for
+ * The language an opened call's output is highlighted in, or undefined for
  * plain text: a diff command whose output holds a hunk header, output that
  * parses as JSON or a command ending in `| jq`, or the path of the one file
  * `cat`, `bat`, `head`, `tail` or `sed -n` printed. A failed call's output

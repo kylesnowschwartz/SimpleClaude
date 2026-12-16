@@ -34,7 +34,7 @@ export type HeldCallStatus = 'running' | 'done' | 'error' | 'declined' | 'interr
  * is ''. `durationMs` is 0 while it runs, and -1 for a call read back from
  * the conversation, whose timing is not stored. `description` is the first
  * line of the call's plain-language description, or '' when it has none; a
- * collapsed card shows it in place of the command, and an open card still
+ * collapsed card shows it in place of the command, and an opened call still
  * shows the full command.
  */
 export type HeldCall = {
@@ -57,9 +57,10 @@ export type DrawerScope = 'turn' | 'all'
  * How the tool drawer shows. `isOn` false gives every row back to the
  * transcript and hides the drawer; `isSetByHand` is true once the person has
  * opened or closed it, so a new prompt's first call leaves it as it is.
- * `expanded` lists the ids of the calls whose card shows its output.
+ * `opened` is the id of the call whose command and output show in place of
+ * the list, or '' for the list; `top` is the first of that call's rows in view.
  */
-export type DrawerView = { isOn: boolean; isOpen: boolean; isSetByHand: boolean; scope: DrawerScope; expanded: string[] }
+export type DrawerView = { isOn: boolean; isOpen: boolean; isSetByHand: boolean; scope: DrawerScope; opened: string; top: number }
 
 declare module 'claude-code' {
   interface PluginState {
