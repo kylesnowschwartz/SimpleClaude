@@ -46,7 +46,7 @@ module SimpleClaude
   # via Claude Code's native plugin CLI.
   class Installer
     PLUGINS = [
-      { name: 'sc-core', desc: 'core framework (5 commands + 3 agents)' },
+      { name: 'sc-core', desc: '5 intent commands' },
       { name: 'sc-hooks', desc: 'auto-format, lint, and tool monitoring' },
       { name: 'sc-extras', desc: 'review-and-refactor skill, 2 more skills, 3 commands' },
       { name: 'sc-research', desc: '2 research agents' },

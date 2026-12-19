@@ -1,7 +1,7 @@
 {
   "name": "sc-core",
   "version": "8.13.0",
-  "description": "Core SimpleClaude framework with intent-based commands and specialized agents",
+  "description": "Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for your decisions",
   "author": {
     "name": "Kyle Snow Schwartz"
   },

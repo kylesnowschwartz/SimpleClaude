@@ -31,7 +31,7 @@ claude plugin install sc-mods
 
 **What's included:**
 
-- **sc-core**: Intent-based commands and specialized agents for planning, implementation, exploration, and review
+- **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
 - **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also adversarial analysis, context wizards, and clean-room design
@@ -78,17 +78,11 @@ claude plugin install sc-mods@simpleclaude
 
 ## Architecture
 
-The sc-core commands take a plain-language request and start agents, each of which works in its own context.
+The sc-core commands state what you want (explore, plan, work, review) and leave the method to Claude and to Claude Code's own tools: its Explore and Plan agents, plan mode, and `/code-review`. `sc-workflow` adds four points where Claude stops for your decision: before design, at the choice of approach, before the first edit, and after review.
 
 > Runtime configuration (environment variables) for sc-hooks is documented at [`plugins/sc-hooks/README.md`](plugins/sc-hooks/README.md).
 
 ### Agent System
-
-The sc-core commands start these agents:
-
-- `sc-code-explorer` - Traces execution paths and maps architecture
-- `sc-code-architect` - Designs feature architectures from existing patterns
-- `sc-code-reviewer` - Reviews code for bugs, security, and convention adherence
 
 The optional `sc-research` plugin adds research agents that Claude picks by description:
 
@@ -100,7 +94,7 @@ The optional `sc-research` plugin adds research agents that Claude picks by desc
 ```
 SimpleClaude/
 ├── plugins/
-│   ├── sc-core/        # Core plugin: commands & agents
+│   ├── sc-core/                  # Core plugin: intent commands
 │   ├── sc-hooks/                 # Hooks plugin: auto-format, lint, tool monitoring
 │   ├── sc-output-styles/         # Output styles plugin: personality and tail-first reply styles
 │   ├── sc-extras/                # Extras plugin: review-and-refactor skill, utility commands

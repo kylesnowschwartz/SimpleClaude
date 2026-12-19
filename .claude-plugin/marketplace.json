@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "sc-core",
-      "description": "Core SimpleClaude framework with intent-based commands and specialized agents for token-efficient execution",
+      "description": "Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for your decisions",
       "version": "8.13.0",
       "author": {
         "name": "Kyle Snow Schwartz"
