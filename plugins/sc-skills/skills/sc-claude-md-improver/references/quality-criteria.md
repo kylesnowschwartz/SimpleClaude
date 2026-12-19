@@ -115,3 +115,10 @@ For every line in the file, ask: *would the file work as well, or better, withou
 - **Duplicate content across multiple memory files** (especially when CLAUDE.md and AGENTS.md are both maintained but not symlinked).
 - **Style rules a linter or formatter already enforces.**
 - **Task-specific edge-case rules** preserved long after the task shipped.
+- **Cautions nobody can explain**, left from an incident or an earlier session.
+- **"Never" on an action that is sometimes right**, where "ask before" is what the author meant.
+- **Orders to delegate, to verify, or to think step by step**, written to correct an older model.
+- **Numbered procedures for work the model can plan**, as opposed to an order the project itself requires.
+- **Capitals and "CRITICAL"** on ordinary rules.
+
+A prohibition that guards production data, secrets, or an action that cannot be undone is not a red flag. It stays as written.
