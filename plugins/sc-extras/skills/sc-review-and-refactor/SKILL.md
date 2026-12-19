@@ -1,13 +1,10 @@
 ---
 name: sc-review-and-refactor
 description: >
-  Routes review and refactoring work to a named technique. This skill SHOULD be used when the user asks
-  to "refactor safely", "refactor without changing behavior", "add characterization tests", "review the tests",
-  "are these tests any good", "deep review", "is this finding real", "verify this review", "is it really done",
-  "review this large PR", "did we build what the ticket asked", "find duplication", "does this bug exist elsewhere",
-  "find dead code", "review the names", "why does this fail", "root-cause this", "check this PR description",
-  or "resolve the PR review comments". This skill MUST be used before refactoring code that has no tests.
-  General review of a diff, PR, or branch SHOULD go to the built-in /code-review instead.
+  Routes review and refactoring work to a named technique: safe refactoring, characterization tests, test quality,
+  deep single-concern review, checking that a finding or a "done" claim is real, requirements tracing, duplication,
+  dead code, naming, root-cause analysis, and PR review threads. This skill SHOULD be used for those tasks and
+  before refactoring code that has no tests. General review of a diff, PR, or branch goes to the built-in /code-review.
 ---
 
 # Review and Refactor
@@ -59,14 +56,15 @@ Skill directory: `${CLAUDE_SKILL_DIR}`. Paths below are relative to it.
 1. Match the request to one row. When two rows match, run the prerequisite first:
    use a combination below when one applies, and report each route separately.
 2. Read only the reference for that row. Each reference is complete on its own.
-3. Follow its numbered steps in order. Apply the rules above to every finding.
+3. Use its steps as the method, scaled to the size and risk of the change. Apply the rules above to every finding.
 4. Stop where the reference says to stop, and report in the shape it names.
 
 Combinations that come up often:
 
 - A large PR that needs a deep review: chunk it first, then run focused passes on each chunk.
 - A refactor of untested code: write characterization tests, then follow the safe refactoring steps.
-- Findings from any source (another agent, a human, a tool): run them through `refute-findings.md` before you act on them.
+- Findings from any source (another agent, a human, a tool): check them with `refute-findings.md` before you act
+  on one that is costly to get wrong.
 
 ## Scripts
 
