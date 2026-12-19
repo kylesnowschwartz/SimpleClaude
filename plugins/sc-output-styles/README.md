@@ -24,10 +24,6 @@ Curated output styles for Claude Code that modify how Claude communicates and fo
 
 - **bottom-line-ste** - The bottom-line style, written in ASD-STE100 Simplified Technical English. Replies follow a relaxed subset of STE (short sentences, one instruction per sentence, active voice, a small vocabulary) and mark risky steps with `WARNING:` and `CAUTION:`.
 
-### Retired Styles
-
-`deprecated/` keeps five retired structured-format styles: structured-html, structured-json, structured-yaml, markdown-style, and semantic-markdown. Claude Code loads styles only from `output-styles/`, so these are not offered by `/output-style`. To use one, copy it into `~/.claude/output-styles/`.
-
 ## Usage
 
 1. Install this plugin via Claude Code's plugin system
