@@ -1,7 +1,7 @@
 import type { On, ToolSpec } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 import { expect, mock, test } from 'claude-code/testing'
-import { MAX_PNG_BYTES, SHOW_IMAGE_TOOL, absolutePath, fileUrl, imageCells, nextSize, pngSize } from '../hooks/show-image'
+import { MAX_PNG_BYTES, SHOW_IMAGE_TOOL, absolutePath, fileUrl, imageCells, pngSize } from '../hooks/show-image'
 import { failed, ok } from './support'
 
 const HOME = '/home/person'
@@ -152,7 +152,7 @@ const mountRow = ($: Engine, surface: 'terminal' | 'desktop' = 'terminal', colum
   })
 
 const hideKey = (index: number) => `show-image:hide:${CALL_ID}:${index}`
-const sizeKey = (index: number) => `show-image:size:${CALL_ID}:${index}`
+const enlargeKey = (index: number) => `show-image:enlarge:${CALL_ID}:${index}`
 
 const sipsCalls = (commands: string[][]) => commands.filter(argv => argv[0] === 'sips' && argv[1] === '-s')
 
@@ -169,7 +169,6 @@ test('a PNG under the limit is copied as it is', async ($, on) => {
   expect(sipsCalls(commands)).toEqual([])
   expect(recordOf(disk)).toEqual({
     caption: 'p95 latency',
-    size: 'medium',
     pictures: [{ source: 'chart.png', original: '/work/chart.png', png: `${CACHE}/${CALL_ID}-0.png`, width: 400, height: 200 }],
   })
 })
@@ -380,8 +379,8 @@ test('the row draws each picture with its aspect kept and a numbered label under
 
   const images = await row.findAll({ type: 'Image' })
   expect(images.map(image => [image.props.columns, image.props.rows])).toEqual([
-    [81, 10],
-    [24, 24],
+    [46, 6],
+    [12, 12],
   ])
   expect(images.map(image => image.props.alt)).toEqual(['/work/wide.png', '/work/tall.png'])
   expect(images[0]?.props.source).toEqual({ png: pngHead(1600, 400) })
@@ -405,13 +404,14 @@ test('the row draws each picture with its aspect kept and a numbered label under
   expect(await row.find({ type: 'Text', text: 'before and after' })).toBeDefined()
   // The caption heads the row, above the first picture.
   expect((await row.findAll({ type: 'Text' }))[0]?.text).toBe('before and after')
-  // Each picture's label line ends with its own Hide and size buttons.
+  // Each picture is a button that enlarges it, and its label line ends with its own Hide button.
   expect((await row.findAll({ type: 'Button' })).map(button => [button.key, button.props.label])).toEqual([
+    [enlargeKey(0), 'Enlarge wide.png'],
     [hideKey(0), 'Hide'],
-    [sizeKey(0), 'medium'],
+    [enlargeKey(1), 'Enlarge tall.png'],
     [hideKey(1), 'Hide'],
-    [sizeKey(1), 'medium'],
   ])
+  expect(await row.findAll({ type: 'Text', text: 'click the picture to enlarge' })).toHaveLength(2)
 })
 
 test('a call with no caption draws no caption line', async ($, on) => {
@@ -439,7 +439,7 @@ test('a failed picture keeps its place and number as a red line', async ($, on) 
   expect(failure?.props.color).toBe('red')
   expect((await row.findAll({ type: 'Text', text: /^\d $/ })).map(number => number.text)).toEqual(['1 ', '2 '])
   // Only the picture drawn has buttons.
-  expect((await row.findAll({ type: 'Button' })).map(button => button.key)).toEqual([hideKey(0), sizeKey(0)])
+  expect((await row.findAll({ type: 'Button' })).map(button => button.key)).toEqual([enlargeKey(0), hideKey(0)])
 })
 
 test('hiding picture 1 leaves picture 2 drawn, and its label keeps a Show button', async ($, on) => {
@@ -449,51 +449,46 @@ test('hiding picture 1 leaves picture 2 drawn, and its label keeps a Show button
   await row.press({ key: hideKey(0) })
   expect((await row.findAll({ type: 'Image' })).map(image => image.props.alt)).toEqual(['/work/tall.png'])
   expect(await row.findAll({ type: 'Link' })).toHaveLength(2)
-  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Show', 'medium', 'Hide', 'medium'])
+  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Show', 'Enlarge tall.png', 'Hide'])
 
   await row.press({ key: hideKey(0) })
   expect(await row.findAll({ type: 'Image' })).toHaveLength(2)
 })
 
-test('a single picture hides and resizes from its own label line', async ($, on) => {
+test('a hidden picture stays enlarged when it is shown again', async ($, on) => {
   await showPictures($, on, ['wide.png'])
   const row = await mountRow($)
 
-  await row.press({ key: sizeKey(0) })
+  await row.press({ key: enlargeKey(0) })
   await row.press({ key: hideKey(0) })
   expect(await row.findAll({ type: 'Image' })).toEqual([])
-  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Show', 'large'])
+  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Show'])
+
+  await row.press({ key: hideKey(0) })
+  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Make wide.png a thumbnail', 'Hide'])
 })
 
-test("each size button cycles medium, large, small, medium, and leaves the other picture's size alone", async ($, on) => {
+test('a click on a picture enlarges it, a second click makes it a thumbnail, and the other picture stays as it is', async ($, on) => {
   await showPictures($, on)
   const row = await mountRow($)
   const cells = async () => (await row.findAll({ type: 'Image' })).map(image => [image.props.columns, image.props.rows])
-  const [, tallAtMedium] = await cells()
+  const [wideThumbnail, tallThumbnail] = await cells()
 
-  const seen: unknown[] = []
-  for (let press = 0; press < 3; press += 1) {
-    await row.press({ key: sizeKey(0) })
-    const [wide, tall] = await cells()
-    seen.push([(await row.find({ key: sizeKey(0) }))?.props.label, ...(wide ?? []), (await row.find({ key: sizeKey(1) }))?.props.label, tall])
-  }
-  // Each size takes its share of the 120-column view less 4: all, 40% and 70%.
-  expect(seen).toEqual([
-    ['large', 116, 15, 'medium', tallAtMedium],
-    ['small', 46, 6, 'medium', tallAtMedium],
-    ['medium', 81, 10, 'medium', tallAtMedium],
-  ])
+  await row.press({ key: enlargeKey(0) })
+  // Enlarged, a picture takes the 120-column view less the gutter and the button's bar.
+  expect(await cells()).toEqual([[115, 14], tallThumbnail])
+  expect((await row.find({ key: enlargeKey(0) }))?.props.label).toBe('Make wide.png a thumbnail')
+  expect(await row.findAll({ type: 'Text', text: 'click the picture for a thumbnail' })).toHaveLength(1)
 
-  await row.press({ key: sizeKey(1) })
-  expect((await row.findAll({ type: 'Button' })).map(button => button.props.label)).toEqual(['Hide', 'medium', 'Hide', 'large'])
-  expect((await cells())[0]).toEqual([81, 10])
+  await row.press({ key: enlargeKey(0) })
+  expect(await cells()).toEqual([wideThumbnail, tallThumbnail])
 })
 
 test('a redraw reads no PNG again', async ($, on) => {
   const { byteReads } = await showPictures($, on)
   const row = await mountRow($)
   const readsBefore = byteReads.length
-  await row.press({ key: sizeKey(0) })
+  await row.press({ key: enlargeKey(0) })
   expect(await row.findAll({ type: 'Image' })).toHaveLength(2)
   expect(byteReads.length).toBe(readsBefore)
 })
@@ -516,16 +511,15 @@ test('on the desktop the row lists the caption and paths as text', async ($, on)
 // --- Sizes, paths and PNG headers -----------------------------------------------------
 
 test('a picture keeps its aspect inside each size, the view and its own pixels', () => {
-  expect(imageCells({ width: 1600, height: 900 }, 'small')).toEqual({ columns: 40, rows: 11 })
-  expect(imageCells({ width: 1600, height: 400 }, 'large', 80)).toEqual({ columns: 76, rows: 10 })
-  expect(imageCells({ width: 1600, height: 400 }, 'medium', 8)).toEqual({ columns: 7, rows: 1 })
-  // A 256-pixel picture still grows from size to size.
-  const sizes = (['small', 'medium', 'large'] as const).map(size => imageCells({ width: 256, height: 128 }, size, 104).columns)
-  expect(sizes).toEqual([40, 70, 100])
+  expect(imageCells({ width: 1600, height: 900 }, 'thumbnail')).toEqual({ columns: 40, rows: 11 })
+  expect(imageCells({ width: 1600, height: 400 }, 'enlarged', 80)).toEqual({ columns: 76, rows: 10 })
+  expect(imageCells({ width: 1600, height: 400 }, 'thumbnail', 8)).toEqual({ columns: 4, rows: 1 })
+  // A 256-pixel picture still grows when it is enlarged.
+  const sizes = (['thumbnail', 'enlarged'] as const).map(size => imageCells({ width: 256, height: 128 }, size, 104).columns)
+  expect(sizes).toEqual([40, 100])
   // A 32-pixel icon is enlarged at most about fourfold, not to the whole box.
-  expect(imageCells({ width: 32, height: 32 }, 'large')).toEqual({ columns: 16, rows: 8 })
-  expect(imageCells({}, 'medium')).toEqual({ columns: 70, rows: 24 })
-  expect([nextSize('small'), nextSize('medium'), nextSize('large')]).toEqual(['medium', 'large', 'small'])
+  expect(imageCells({ width: 32, height: 32 }, 'enlarged')).toEqual({ columns: 16, rows: 8 })
+  expect(imageCells({}, 'thumbnail')).toEqual({ columns: 40, rows: 12 })
 })
 
 test('paths are made absolute and file links encode each segment', () => {

@@ -6,21 +6,19 @@ export const SHOW_IMAGE_TOOL = 'mcp__sc-mods__show_image'
 // A string literal names only the tools the types know, and plugin tools are not among them.
 const SHOW_IMAGE_PATTERN = /^mcp__sc-mods__show_image$/
 
-export const SIZES: readonly ImageSize[] = ['small', 'medium', 'large']
-const DEFAULT_SIZE: ImageSize = 'medium'
-
 /**
  * The room a picture takes at each size: a share of the row's width, and at
- * most this many rows. A share keeps the three sizes apart at any width.
+ * most this many rows. A share keeps the two sizes apart at any width.
  */
 export const SIZE_BOXES: Record<ImageSize, { share: number; rows: number }> = {
-  small: { share: 0.4, rows: 12 },
-  medium: { share: 0.7, rows: 24 },
-  large: { share: 1, rows: 40 },
+  thumbnail: { share: 0.4, rows: 12 },
+  enlarged: { share: 1, rows: 40 },
 }
 
 // The row's indent plus a margin column on each side.
 export const GUTTER = 4
+// The column a Button that holds a picture keeps at its left for the focus bar.
+const CARD_BAR = 1
 export const MIN_COLUMNS = 10
 // The row's width where the surface does not say.
 export const DEFAULT_ROOM = 100
@@ -62,18 +60,18 @@ export type ShownPicture = {
 }
 
 /** What one call showed, kept beside its PNGs so the row draws again after a resume. */
-export type ShownPictures = { caption?: string; size: ImageSize; pictures: ShownPicture[] }
+export type ShownPictures = { caption?: string; pictures: ShownPicture[] }
 
 const PICTURE_VIEWS = atom({ plugin: 'sc-mods', key: 'pictureViews' } as const, {} as PictureViews)
 
-const UNCHANGED_VIEW: PictureView = { isHidden: false, size: '' }
+const UNCHANGED_VIEW: PictureView = { isHidden: false, isEnlarged: false }
 
 const TOOL_DESCRIPTION = [
   'Show pictures to the person inline in the conversation: screenshots, charts, diagrams, designs, generated images, or any other picture file.',
   "The pictures are drawn in this tool's result row in the person's terminal. The pixels are not returned to you, so this tool does not let you see a picture; read the file for that.",
   'paths: local files only, given as absolute paths. A relative path is read from the folder the session started in, and a file:// URL is read as its path. An http or https URL is refused: save the picture to a file with your own tools (for example Bash) first, then pass the saved path. A file shows only where you may Read it; where Claude Code would ask about that Read, it decides as it does for your own Read. Any format macOS sips reads works (PNG, JPEG, GIF, HEIC, TIFF, WebP and more); large pictures are scaled down.',
   'caption: optional; one line shown above the pictures. Leave it out unless it tells the person something the file names do not.',
-  'size: "small" for icons, thumbnails, or a quick look at several pictures; "medium" (the default) for most screenshots and charts; "large" when detail matters, such as a full-page screenshot or a dense chart. The person can hide each picture and change its size from the row.',
+  'Each picture is drawn as a thumbnail; the person clicks it to enlarge it, and again to make it a thumbnail.',
 ].join('\n\n')
 
 const INPUT_SCHEMA = {
@@ -86,17 +84,11 @@ const INPUT_SCHEMA = {
       description: 'Absolute paths of local picture files, shown in this order.',
     },
     caption: { type: 'string', description: 'Optional line shown above the pictures.' },
-    size: { type: 'string', enum: SIZES, description: 'How large the pictures are drawn; medium when not given.' },
   },
   required: ['paths'],
 }
 
 // --- Sizes ------------------------------------------------------------------
-
-const isSize = (value: unknown): value is ImageSize => SIZES.includes(value as ImageSize)
-
-/** The size after `size` on the size button: small, medium, large, then small again. */
-export const nextSize = (size: ImageSize): ImageSize => SIZES[(SIZES.indexOf(size) + 1) % SIZES.length] ?? DEFAULT_SIZE
 
 /**
  * The cells a picture of `width` by `height` pixels takes at `size`, its
@@ -300,17 +292,16 @@ export async function preparePicture($: EngineInterface, run: Run, original: str
   return { png, ...pngSize(await $.fs.read(png, { as: 'bytes' })) }
 }
 
-type ShowRequest = { paths: string[]; caption: string | undefined; size: ImageSize }
+type ShowRequest = { paths: string[]; caption: string | undefined }
 
 /** The call's arguments, or what is wrong with them. */
 function requestOf(e: Record<string, unknown>): ShowRequest | string {
-  const { paths, caption, size } = e
+  const { paths, caption } = e
   if (!Array.isArray(paths) || paths.length === 0 || !paths.every(path => typeof path === 'string' && path.trim() !== '')) {
     return 'paths must be a non-empty array of file paths'
   }
   if (caption !== undefined && typeof caption !== 'string') return 'caption must be a string'
-  if (size !== undefined && !isSize(size)) return `size must be one of ${SIZES.join(', ')}`
-  return { paths: paths.map(path => path.trim()), caption: caption?.trim() || undefined, size: size ?? DEFAULT_SIZE }
+  return { paths: paths.map(path => path.trim()), caption: caption?.trim() || undefined }
 }
 
 const pictureName = ({ source, original }: ShownPicture) => (WEB_URL.test(source) ? source : fileName(original))
@@ -354,7 +345,7 @@ async function show($: EngineInterface, toolUseId: string, request: ShowRequest)
       }
     }),
   )
-  const shown: ShownPictures = { ...(request.caption ? { caption: request.caption } : {}), size: request.size, pictures }
+  const shown: ShownPictures = { ...(request.caption ? { caption: request.caption } : {}), pictures }
   await $.fs.write(recordPath(folder, toolUseId), JSON.stringify(shown, null, 2))
   return shown
 }
@@ -382,7 +373,7 @@ export async function hasSips($: EngineInterface): Promise<boolean> {
 
 function isShownPictures(value: unknown): value is ShownPictures {
   const record = value as Partial<ShownPictures> | null
-  return typeof record === 'object' && record !== null && isSize(record.size) && Array.isArray(record.pictures)
+  return typeof record === 'object' && record !== null && Array.isArray(record.pictures)
 }
 
 async function readShown($: EngineInterface, toolUseId: string): Promise<ShownPictures | undefined> {
@@ -442,8 +433,9 @@ const changeView = ($: EngineInterface, e: ViewInput, index: number, change: (vi
  * person). It turns each picture into a PNG that fits an Image's byte limit and keeps
  * it, with a record of the call, in the cache folder under the call's
  * tool_use_id; the row draws from those files, so it draws again after a
- * resume. Each picture has a label line under it, whose buttons hide the
- * picture and step through its sizes, kept per row in `pictureViews`.
+ * resume. Each picture is drawn as a thumbnail, and a click on it enlarges
+ * it or makes it a thumbnail again. The label line under it has a button
+ * that hides the picture. Both are kept per row in `pictureViews`.
  *
  * `startShowImage` runs once the session has started.
  */
@@ -498,18 +490,27 @@ export function registerShowImage(on: On) {
             )
           }
           const view = views[index] ?? UNCHANGED_VIEW
-          const size = isSize(view.size) ? view.size : shown.size
-          const { columns, rows } = imageCells(picture, size, e.viewport?.columns)
+          const isEnlarged = view.isEnlarged === true
+          const viewportColumns = e.viewport === undefined ? undefined : e.viewport.columns - CARD_BAR
+          const { columns, rows } = imageCells(picture, isEnlarged ? 'enlarged' : 'thumbnail', viewportColumns)
+          const name = fileName(picture.original)
           return (
             <Box key={`show-image:picture:${index}`} flexDirection="column">
               {view.isHidden ? null : (
-                <Image key={`show-image:${id}:${index}`} source={{ png: base64 }} columns={columns} rows={rows} alt={picture.original} />
+                <Button
+                  key={`show-image:enlarge:${id}:${index}`}
+                  plain
+                  label={isEnlarged ? `Make ${name} a thumbnail` : `Enlarge ${name}`}
+                  onPress={() => changeView($, e, index, current => ({ ...current, isEnlarged: current.isEnlarged !== true }))}
+                >
+                  <Image key={`show-image:${id}:${index}`} source={{ png: base64 }} columns={columns} rows={rows} alt={picture.original} />
+                </Button>
               )}
               <Box flexDirection="row">
                 {number}
                 <Link href={fileUrl(picture.original)}>
                   <Text underline color={LINK_COLOR}>
-                    {fileName(picture.original)}
+                    {name}
                   </Text>
                   <Text color={LINK_COLOR}> ↗</Text>
                 </Link>
@@ -519,11 +520,7 @@ export function registerShowImage(on: On) {
                     label={view.isHidden ? 'Show' : 'Hide'}
                     onPress={() => changeView($, e, index, current => ({ ...current, isHidden: !current.isHidden }))}
                   />
-                  <Button
-                    key={`show-image:size:${id}:${index}`}
-                    label={size}
-                    onPress={() => changeView($, e, index, current => ({ ...current, size: nextSize(isSize(current.size) ? current.size : shown.size) }))}
-                  />
+                  {view.isHidden ? null : <Text dimColor>{isEnlarged ? 'click the picture for a thumbnail' : 'click the picture to enlarge'}</Text>}
                 </Box>
               </Box>
             </Box>

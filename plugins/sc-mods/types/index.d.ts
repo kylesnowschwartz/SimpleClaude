@@ -2,12 +2,12 @@
 export type PromptPosition = string
 
 /** How large a `show_image` row draws its pictures. */
-export type ImageSize = 'small' | 'medium' | 'large'
+export type ImageSize = 'thumbnail' | 'enlarged'
 
-/** How one picture of a `show_image` row is drawn: hidden, and the size picked with its size button, or '' for the call's size. */
-export type PictureView = { isHidden: boolean; size: ImageSize | '' }
+/** How one picture of a `show_image` row is drawn: hidden, and enlarged by a click on it or a thumbnail. */
+export type PictureView = { isHidden: boolean; isEnlarged: boolean }
 
-/** Each picture's view in one `show_image` row, keyed by its tool_use_id, by the picture's index; a picture not in it is shown at the call's size. */
+/** Each picture's view in one `show_image` row, keyed by its tool_use_id, by the picture's index; a picture not in it is shown as a thumbnail. */
 export type PictureViews = Record<string, PictureView>
 
 /**

@@ -151,7 +151,7 @@ type Box = { columns: number; rows: number }
 
 /** The cells a picture may take: the conversation area less the gutter and ROW_RESERVE, each side at most 255. */
 export function availableBox(viewport: RenderViewport | undefined): Box {
-  if (viewport === undefined) return { columns: DEFAULT_ROOM, rows: SIZE_BOXES.large.rows }
+  if (viewport === undefined) return { columns: DEFAULT_ROOM, rows: SIZE_BOXES.enlarged.rows }
   return {
     columns: Math.min(MAX_CELLS, Math.max(MIN_COLUMNS, viewport.columns - GUTTER)),
     rows: Math.min(MAX_CELLS, Math.max(MIN_ROWS, viewport.rows - ROW_RESERVE)),
