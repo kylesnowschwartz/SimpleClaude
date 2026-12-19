@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Closing offer '%s'. End when the content ends. Keep it only when the personal voice file relaxes this rule with a specific offer tied to the work."
+message: "Closing offer '%s'. End when the content ends, unless the voice file allows a specific offer."
 level: warning
 ignorecase: true
 tokens:

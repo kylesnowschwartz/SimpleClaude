@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Possible negative parallelism ('not X, but Y' / 'X, not Y'). State Y directly. Short corrective instructions such as 'go left, not right' are fine; keep those."
+message: "Negative parallelism ('not X, but Y' / 'X, not Y'). State Y directly, or keep a short corrective instruction ('go left, not right')."
 level: suggestion
 ignorecase: true
 nonword: true

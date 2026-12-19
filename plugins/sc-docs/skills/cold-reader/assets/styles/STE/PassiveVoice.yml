@@ -1,0 +1,23 @@
+# ASD-STE100 rule 3.6, for a form of "be" directly before a participle.
+# PassiveVoiceAdverb.yml covers an adverb between them.
+#
+# The participle slot refuses a second form of "be", because the tagger reads
+# "were" as a past tense verb, and the possessive pronouns, which the tagger
+# reads as verbs in "the copy is yours". stelint's passive exceptions (is here,
+# is there, is how, is when, is where, is who, is why) need no entry here:
+# their second word never carries a participle tag.
+#
+# The STEParticiples model (config/dictionaries/STEParticiples.dict) lists the
+# irregular verbs whose participle is spelled like the present tense, such as
+# "read" and "set". Without it the tagger reads "it is read once" as present
+# tense.
+extends: sequence
+message: "Use the active voice."
+level: error
+scope: sentence & ~heading
+ignorecase: true
+model: STEParticiples
+tokens:
+  - pattern: (?:am|is|are|was|were|be|been|being)
+  - tag: VBN|VBD
+    pattern: '\b(?!(?:am|is|are|was|were|be|been|being|mine|yours|his|hers|ours|theirs)\b)[\w-]+'

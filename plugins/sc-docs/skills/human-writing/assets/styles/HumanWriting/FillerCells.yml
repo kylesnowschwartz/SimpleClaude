@@ -1,0 +1,15 @@
+---
+extends: existence
+message: "Filler value '%s'. Delete the row, column, or line, or state the fact from the source."
+level: suggestion
+scope:
+  - table.cell
+  - paragraph
+  - list
+nonword: true
+ignorecase: true
+tokens:
+  # A table cell that holds only a placeholder.
+  - '^(?:n/?a|none(?: (?:identified|known|needed|required))?|not applicable|not used|unknown|tbd|tba|-|–|—)\.?$'
+  # A labeled line whose whole value is a placeholder.
+  - '(?<=: )(?:n/?a|none(?: (?:identified|known|needed|required))?|not applicable|unknown|tbd|tba)\.?(?=\s+[[:upper:]][^.:\n]{0,30}:|$)'

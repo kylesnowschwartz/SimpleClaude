@@ -1,0 +1,10 @@
+# ASD-STE100 rule 3.5. The excluded words are stelint's approved -ing words.
+extends: sequence
+message: "Do not use the -ing form as a verb. Write the simple present or past tense."
+level: warning
+scope: sentence & ~heading
+ignorecase: true
+tokens:
+  - pattern: (?:am|is|are|was|were|be|been|being)
+  - tag: VBG
+    pattern: '\b(?!(?:during|lighting|mating|missing|opening|remaining|routing|servicing|something)\b)\w+ing\b'

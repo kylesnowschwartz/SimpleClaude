@@ -1,0 +1,9 @@
+# Generated from the ASD-STE100 word lists in stelint 0.1.5 (MIT). See LICENSE.
+extends: existence
+message: "ASD-STE100 does not approve '%s'. Write the sentence a different way."
+level: warning
+ignorecase: true
+scope: ~heading
+tokens:
+  - 'any'
+  - 'have\s+to'

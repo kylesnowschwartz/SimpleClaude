@@ -1,0 +1,8 @@
+---
+extends: existence
+message: "Link text '%s' ends in a period. Link text is a label: use the short name of the destination, such as 'Raw data'."
+level: warning
+scope: raw
+nonword: true
+tokens:
+  - '(?<!!)\[[^\]\n]*[a-z]\.\]\('

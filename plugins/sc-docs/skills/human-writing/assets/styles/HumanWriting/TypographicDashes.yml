@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Typographic dash. Use a comma, period, parentheses, colon, or rewrite the sentence; ASCII hyphens are fine."
+message: "Typographic dash '%s'. Use a comma, colon, or period."
 level: error
 nonword: true
 tokens:

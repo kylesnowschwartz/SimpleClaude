@@ -1,0 +1,10 @@
+---
+extends: existence
+message: "Stand-in subject '%s'. Name the thing that acts and use a plain verb, or keep a standard technical phrase (a script walks a directory tree)."
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  # A software noun directly before a verb for a person's thought, speech, or movement.
+  # The product names VS Code and Sumo Logic end in a listed noun and are exempt.
+  - '\b(?<!VS |Sumo )(?:tasks?|sessions?|files?|functions?|methods?|class(?:es)?|modules?|tests?|fix(?:es)?|changes?|commits?|branch(?:es)?|PRs?|pull requests?|code|logic|configs?|settings?|flags?|docs?|documents?|pages?|sections?|rules?|plugins?|tools?|scripts?|hooks?|errors?|bugs?|data|requests?|responses?|features?|commands?|skills?|repos?|repositor(?:y|ies)|packages?|librar(?:y|ies)) (?:lives?|lived|sits?|lands?|landed|reach(?:es|ed)?|walks?|walked|wants?|wanted|knows?|knew|decides?|decided|thinks?|remembers?|forgets?|struggles?|complains?|travels?|cares?|believes?|learns?|learned|understands?|listens?|talks?)\b'

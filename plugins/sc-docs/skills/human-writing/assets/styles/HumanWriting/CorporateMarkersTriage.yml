@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "'%s' is banned in its metaphorical or workplace sense. Keep it only when literal (an upstream branch, network bandwidth, a physical lever); otherwise state the literal relationship."
+message: "'%s' in a metaphorical or workplace sense. State the literal relationship, or keep a literal use (an upstream branch, network bandwidth)."
 level: suggestion
 ignorecase: true
 tokens:

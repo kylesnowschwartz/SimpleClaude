@@ -1,0 +1,7 @@
+# ASD-STE100 rule 5.1, the limit for procedural sentences.
+extends: occurrence
+message: "Keep a procedural sentence to 20 words or fewer."
+level: error
+scope: sentence & ~heading
+max: 20
+token: '\b(\w+)\b'

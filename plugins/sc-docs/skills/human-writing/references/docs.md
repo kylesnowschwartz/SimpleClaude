@@ -15,15 +15,19 @@ A document published anywhere but the author's disk (Google Docs, Confluence, a 
 
 After the draft is written and the HumanWriting lint is clean, invoke the cold-reader skill (`sc-docs:cold-reader`) on the same draft file before telling the user the document is done. Run one cold-reader pass, apply its repair order to the blocking defects, and re-run this skill's lint over the rewritten sentences; ask the user before further reviewer passes. Cold-reader owns comprehension; this file owns prose style. Deliver cold-reader's report and scorecard as normal conversation output; the draft-only delivery rule applies to the document itself. Only persisted project documents take this step; messages, emails, and other conversational formats are finished when this skill's lint is clean.
 
+A long document (more than about a screen), or a rewrite of existing prose into a document, takes a telegraphic pass: read [`long-documents.md`](long-documents.md) with the Read tool and follow its steps. The rules below shape a short section, and the draft that goes into the pass.
+
 Open each section with the term a reader will search for, such as a function name, config key, or failure mode. State its behavior immediately. Skip introductions about the document or the reader.
 
-Keep explicit subjects in short sentences so readers can identify each actor.
+Keep explicit subjects in the sentences of a paragraph so readers can identify each actor. Put a set of parallel facts, such as options, steps, limits, or components, in a list or a table under one orienting sentence, and keep a paragraph for reasoning whose steps depend on each other.
 
 In a brief or proposal, keep a number only when removing it would change the argument. A live count from ongoing work ("8 laptops report today") is stale by the next reading and carries no weight the fact itself ("the pilot reports which add-ons run") does not.
 
 State safety warnings directly. Write "This endpoint deletes without confirmation." Skip comments such as *a nice feature*, *requires care*, and *no urgency*.
 
 Do not describe information that a table or code block already shows. Add prose only when the reader needs a precondition, behavior, failure mode, or brief orientation. Skip *this is a critical step*, *as you can see*, and *it's worth noting that*.
+
+State an example or demo setting as a setting: *The target is set to 40,000 tokens for demonstration.* Leave out how the example was built and why its values were chosen: *...so that a small task reaches it.*
 
 Keep examples runnable and minimal. Remove imports and setup code the example does not need. When two pages cover the same topic, link between them instead of maintaining duplicate instructions.
 

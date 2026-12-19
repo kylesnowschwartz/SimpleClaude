@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Validation opener '%s'. Respond to the point itself. Keep the match only when it is not the opening of the message and states a real position."
+message: "Validation opener '%s'. Respond to the point itself, or keep a match that is not the message opening."
 level: warning
 ignorecase: true
 tokens:

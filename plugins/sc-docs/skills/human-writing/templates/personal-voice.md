@@ -6,23 +6,22 @@ That copy is yours; plugin updates never touch it.
 
 Two rules keep this file useful:
 
-1. Record only where you differ from the human-writing skill. Never restate
-   its rules; they already apply.
-2. Keep it short. A few precise lines beat a page of description. Delete any
-   section you don't use.
+1. Record only where you differ from the human-writing skill. Its rules
+   already apply; never restate them.
+2. Keep it short: a few precise lines. Delete any section you don't use.
 
 Porting an existing voice document: read the human-writing SKILL.md and its
 format references first, then classify each item in the source document:
 
-1. The base skill already says it: drop it.
-2. It contradicts a rule in Banned forms or Core voice: add a Rules to relax
-   row naming that rule. Keep the part of the rule that still applies in the
-   Replacement column.
-3. It concerns one format: put it under that Per-format heading.
-4. Otherwise it goes under General voice or Vocabulary, compressed.
+1. Already in the base skill: drop it.
+2. Contradicts a rule in Banned forms or Core voice: add a Rules to relax
+   row naming that rule. The Replacement column keeps the part of the rule
+   that still applies.
+3. Concerns one format: under that Per-format heading.
+4. Anything else: under General voice or Vocabulary, compressed.
 
-Carry over a few writing samples verbatim. A ported file should be far
-shorter than its source; if it isn't, it's restating the base skill.
+Carry over a few writing samples verbatim. A ported file is far shorter
+than its source; one that isn't restates the base skill.
 -->
 
 ## General voice
@@ -70,7 +69,7 @@ For example:
 ## Per-format notes
 
 <!--
-Only where you differ from the skill's format references. Add a heading per
+Only where you differ from the skill's format references. One heading per
 format, matching the reference name: Slack, Email, Pull requests, GitHub
 issues, Reddit, Meeting agendas, Docs. For example:
 

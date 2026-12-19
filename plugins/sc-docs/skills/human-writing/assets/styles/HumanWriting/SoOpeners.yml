@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Sentence opens with 'So'. A run of 'So ...' conclusion sentences reads mechanical. Keep at most one per document; elsewhere use 'therefore' mid-sentence, 'consequently', 'as a result', 'which means', or restructure so the consequence needs no connector."
+message: "Sentence opens with 'So'. Keep one per document; elsewhere use 'therefore', 'as a result', 'which means', or restructure."
 level: suggestion
 ignorecase: false
 nonword: true

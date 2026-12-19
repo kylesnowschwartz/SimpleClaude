@@ -1,0 +1,11 @@
+# ASD-STE100 rule 3.1. The rule leaves alone the auxiliaries being, having,
+# and doing; stelint's approved -ing words; and the pronouns that end in
+# "thing", which the tagger sometimes reads as -ing verbs.
+extends: sequence
+message: "Do not use the -ing verb form '%s'. Use an approved verb form."
+level: warning
+scope: sentence & ~heading
+ignorecase: true
+tokens:
+  - tag: VBG
+    pattern: '\b(?!(?:being|having|doing|during|lighting|mating|missing|opening|remaining|routing|servicing|\w*thing)\b)\w+\b'

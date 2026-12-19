@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Self-labeled tone '%s'. Saying it signals the opposite; delete it and let the message carry its own tone."
+message: "Self-labeled tone '%s'. Delete it."
 level: error
 ignorecase: true
 tokens:

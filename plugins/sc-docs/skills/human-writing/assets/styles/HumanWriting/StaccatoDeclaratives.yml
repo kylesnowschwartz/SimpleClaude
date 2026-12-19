@@ -1,0 +1,14 @@
+---
+extends: existence
+message: "Staccato sentences '%s'. Join them or delete the addendum, or keep sentences that each state their own fact."
+level: suggestion
+scope: paragraph
+nonword: true
+tokens:
+  # A sentence of five words or fewer directly after another sentence.
+  # A colon marks a labeled line ("Owner: Priya."), which is exempt.
+  - '(?<=[a-z0-9)][.!?]\s)[A-Z][^\s.!?:]*(?:\s+[^\s.!?:]+){0,4}[.!?](?=\s|$)'
+  # Three sentences in a row of nine words or fewer each.
+  # A sentence that holds a figure is a plain fact, and one that holds a colon
+  # is a labeled line. Either breaks the run.
+  - '(?:(?:^|(?<=[.!?]\s))[A-Z][^\s.!?\d:]*(?:\s+[^\s.!?\d:]+){0,8}[.!?](?:\s+|$)){3}'

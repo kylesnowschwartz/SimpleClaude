@@ -1,0 +1,22 @@
+# ASD-STE100 rule 3.6, for a hyphenated participle after a form of "be", as
+# in "is un-armed" or "was re-opened". The tagger reads these words as
+# adjectives or nouns, so the participle slot matches the word's shape: a
+# prefix, a hyphen, and a word ending in -ed or -en. Up to two words can stand
+# between "be" and the participle. A match that starts with "be" and a
+# determiner ("is the auto-generated file") is an adjective before a noun, and
+# the first exception drops it. A hyphenated participle coordinated with a
+# plain one ("is commented, un-labelled") is the clause PassiveVoice.yml
+# already reports, and the second exception drops it.
+extends: sequence
+message: "Use the active voice."
+level: error
+scope: sentence & ~heading
+ignorecase: true
+tokens:
+  - pattern: (?:am|is|are|was|were|be|been|being)
+  - tag: JJ|NN|NNS|RB
+    pattern: '\b(?:un|re|pre|de|non|mis|dis|co|over|under|auto|hard|user|machine|hand)-[a-z]+(?:ed|en)\b'
+    skip: 2
+exceptions:
+  - '(?i)\b(?:am|is|are|was|were|be|been|being)\s+(?:a|an|the|this|that|these|those|its|their|our|your|my|his|her|some|any|no|every|each)\b'
+  - '(?i)\b(?:am|is|are|was|were|be|been|being)\s+(?!often\b)[a-z]+(?:ed|en),?\s+(?:(?:and|or)\s+)?'

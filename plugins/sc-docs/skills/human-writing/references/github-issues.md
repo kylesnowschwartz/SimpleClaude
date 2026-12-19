@@ -2,10 +2,10 @@
 
 Give the maintainer the facts needed to reproduce the bug or evaluate the feature request.
 
-For bug reports, state the observed behavior, expected behavior, and shortest reproduction steps. Include known relevant versions, the OS or runtime, and a link to the affected commit or release. Put stack traces, error messages, and commands in fenced code blocks so readers can copy them. Skip "Hi team" and the story of how you found the bug.
-
-For feature requests, describe the concrete scenario before proposing an API or fix. This gives the maintainer the facts needed to evaluate the proposal.
-
-Use a short imperative or symptom statement for the title: *Crash on empty config* or *Add `--dry-run` to `deploy`*. Avoid vague titles such as *Issue with deploy command (please help)*.
-
-Always check if the repo has contributing guidelines, or issue templates, and adhere to them exactly.
+- Bug report: observed behavior, expected behavior, shortest reproduction steps.
+- Also in a bug report: known relevant versions, the OS or runtime, a link to the affected commit or release.
+- Stack traces, error messages, and commands: fenced code blocks, so readers can copy them.
+- Skip "Hi team" and the story of how you found the bug.
+- Feature request: the concrete scenario before any proposed API or fix.
+- Title: a short imperative or symptom statement, such as *Crash on empty config* or *Add `--dry-run` to `deploy`*. No vague titles such as *Issue with deploy command (please help)*.
+- Contributing guidelines and issue templates: always check whether the repo has them, and follow them exactly.

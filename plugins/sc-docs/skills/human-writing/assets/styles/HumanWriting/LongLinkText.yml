@@ -1,0 +1,8 @@
+---
+extends: existence
+message: "Link text '%s' has five or more words. Use the short label a reader expects, unless this is the destination's own title."
+level: suggestion
+scope: raw
+nonword: true
+tokens:
+  - '(?<!!)\[(?:[^\]\s]+[ \t]+){4,}[^\]\s]+\]\('

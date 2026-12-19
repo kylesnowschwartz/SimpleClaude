@@ -1,0 +1,22 @@
+# ASD-STE100 rule 3.6, for one or two adverbs between a form of "be" and the
+# participle: "is never read", "was never explicitly classified", "isn't told".
+#
+# The participle must carry the past participle tag (VBN). A past tense tag
+# (VBD) would also match the verb of a following clause, as in "is not what
+# happened". The adverb slot refuses the wh-words and "here" and "there",
+# which the tagger reads as adverbs; these are stelint's passive exceptions
+# (is how, is why, is where, is here, and the rest). The STEParticiples model
+# is the one PassiveVoice.yml uses.
+extends: sequence
+message: "Use the active voice."
+level: error
+scope: sentence & ~heading
+ignorecase: true
+model: STEParticiples
+tokens:
+  - pattern: (?:am|is|are|was|were|be|been|being)
+  - tag: RB
+    pattern: '\b(?!(?:how|why|where|when|who|what|here|there)\b)\S+'
+  - tag: VBN
+    pattern: '\b(?!(?:am|is|are|was|were|be|been|being)\b)[\w-]+'
+    skip: 1

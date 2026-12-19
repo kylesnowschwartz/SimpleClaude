@@ -1,6 +1,6 @@
 ---
 extends: existence
-message: "Corporate or subculture marker '%s'. State the literal relationship or name the people involved."
+message: "Corporate or subculture marker '%s'. State the literal relationship or name the people."
 level: error
 ignorecase: true
 tokens:
