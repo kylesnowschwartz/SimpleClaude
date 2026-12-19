@@ -1,6 +1,6 @@
 ---
 name: sc-gemini-imagegen
-description: Generate and edit images using the Gemini API (Nano Banana). This skill SHOULD be used when creating images from text prompts, editing existing images, applying style transfers, generating logos with text, creating stickers, product mockups, or any image generation/manipulation task. Supports text-to-image, image editing, multi-turn refinement, and composition from multiple reference images.
+description: Generates and edits images with the Gemini API. This skill SHOULD be used to create an image from a text prompt, edit an existing image, or compose one from several reference images.
 ---
 
 # Gemini Image Generation
@@ -13,9 +13,12 @@ Generate and edit images using Google's Gemini API. The SDK reads `GOOGLE_API_KE
 |-------|----------|----------|
 | `gemini-2.5-flash-image` | Nano Banana | Most use cases, fast, good quality (default) |
 | `gemini-3-pro-image-preview` | Nano Banana Pro | High-res (2K/4K), Google Search grounding, precise text |
-| `gemini-3.1-flash-image-preview` | Nano Banana 2 | High volume, extended aspect ratios, 512 size |
 
 Start with `gemini-2.5-flash-image`. Upgrade to Pro for high-res output or search grounding.
+
+The scripts in `scripts/` (`generate_image.py`, `edit_image.py`, `compose_images.py`, `multi_turn_chat.py`) accept these two models with `--model`. Run one with `--help` for its arguments.
+
+`gemini-3.1-flash-image-preview` (Nano Banana 2) is for high volume, the extended aspect ratios and the 512 size. The scripts do not accept it: call the API directly, as in the pattern below. Google retires preview model ids; when the API rejects one, check the current list in Google's model documentation.
 
 ## Quick Reference
 
@@ -144,23 +147,9 @@ Limits differ by model:
 - **3.1 Flash:** up to 10 object images + 4 character images (14 total)
 - **3 Pro:** up to 6 object images + 5 character images (11 total)
 
-## Prompting Best Practices
+## Prompting
 
-### Photorealistic Scenes
-Include camera details: lens type, lighting, angle, mood.
-> "A photorealistic close-up portrait, 85mm lens, soft golden hour light, shallow depth of field"
-
-### Stylized Art
-Specify style explicitly:
-> "A kawaii-style sticker of a happy red panda, bold outlines, cel-shading, white background"
-
-### Text in Images
-Be explicit about font style and placement:
-> "Create a logo with text 'Daily Grind' in clean sans-serif, black and white, coffee bean motif"
-
-### Product Mockups
-Describe lighting setup and surface:
-> "Studio-lit product photo on polished concrete, three-point softbox setup, 45-degree angle"
+Say what a photographer or designer would specify: lens, lighting and angle for a photo; the style, outlines and background for stylized art; the exact words, font style and placement for text in an image.
 
 ## File Format & Saving
 
@@ -185,11 +174,7 @@ for part in response.parts:
 
 ## Notes
 
-- All generated images include SynthID watermarks (not configurable for Gemini models)
-- `save(path)` writes raw bytes; no `format` kwarg exists. Use PIL for format conversion
-- `response_modalities` is optional; omit to let the model decide output format
-- Multi-turn chat handles thought signatures automatically via the SDK
-- Editing via chat mode doesn't support `image_config` (only modality config)
-- For editing, describe changes conversationally; the model understands semantic masking
-- Default to 1K for speed; use 2K/4K when quality matters
-- `person_generation` parameter exists on `ImageConfig` for controlling person depiction in outputs
+- Generated images carry a SynthID watermark, which cannot be turned off.
+- Chat-mode editing takes no `image_config`, only the modality config. Describe the change in words; the model works out the region.
+- 1K is the fastest size. Use 2K or 4K when quality matters.
+- `ImageConfig` has a `person_generation` parameter that controls how people are depicted.
