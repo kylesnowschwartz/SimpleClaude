@@ -1,7 +1,7 @@
 {
   "name": "sc-research",
   "version": "8.13.0",
-  "description": "Research agents: library source via opensrc, GitHub search via gh, and web research",
+  "description": "Research agents: library source via opensrc and GitHub search via gh",
   "author": {
     "name": "Kyle Snow Schwartz"
   },

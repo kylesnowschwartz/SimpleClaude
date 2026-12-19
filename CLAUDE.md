@@ -38,7 +38,7 @@ SimpleClaude consists of these plugins:
 - **sc-hooks**: Auto-formatting and lint checks (Stop), plus tool monitoring (PreToolUse: steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles**: Curated output styles — personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
 - **sc-extras**: The `sc-review-and-refactor` skill, which routes review and refactoring work to named techniques (general diff review goes to the built-in `/code-review`), plus adversarial analysis, context wizards, and clean-room design
-- **sc-research**: Research agents for library source (via opensrc), GitHub search (via gh), and web research
+- **sc-research**: Research agents for library source (via opensrc), and GitHub search (via gh)
 - **sc-skills**: Skills for hypothesis testing, Socratic thinking, functional thinking, file querying, image generation, and coding rules
 - **sc-docs**: Writing and diagram skills: `human-writing` for plain prose (per-format references, a Vale lint, an optional personal voice file), `cold-reader` for a context-free review of persisted documents, and `sc-mermaid`, which picks the mermaid diagram type that fits (sequence, state, ER, gantt, and more) and validates it with mmdc
 - **sc-mods**: Claude Code mods, written as a TypeScript hooks module (`hooks/hooks.json` lists `{"modules": [...]}`). Draws mermaid fences in replies as Unicode text by running merman-cli, jumps between prompts from the band above the prompt, moves shell commands into a drawer in that band (`/tool-drawer on|off`), draws a dashed turn line above each prompt, copies a reply's markdown, opens a clicked file path in a reply in the terminal editor in a new tmux window, adds a `show_image` tool that draws pictures in its result row, and adds a `mermaid` tool that draws a mermaid diagram as a picture in its result row
@@ -48,7 +48,7 @@ SimpleClaude consists of these plugins:
 **Lightweight agent architecture**: Commands spawn focused agents via `Task()` calls for token-efficient execution
 
 - **Specialized agents**: sc-code-architect, sc-code-explorer, sc-code-reviewer
-- **Research agents**: sc-research holds sc-research-github, sc-research-repo, and sc-research-web
+- **Research agents**: sc-research holds sc-research-github and sc-research-repo
 - Token-efficient through isolated agent contexts and focused task delegation
 
 ## Versioning

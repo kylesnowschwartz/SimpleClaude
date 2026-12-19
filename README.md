@@ -35,7 +35,7 @@ claude plugin install sc-mods
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
 - **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also adversarial analysis, context wizards, and clean-room design
-- **sc-research** _(optional)_: Research agents for library source (via opensrc), GitHub search (via gh), and web research
+- **sc-research** _(optional)_: Research agents for library source (via opensrc), and GitHub search (via gh)
 - **sc-skills** _(optional)_: Hypothesis testing, Socratic thinking, functional thinking, file querying, image generation, and coding rules
 - **sc-docs** _(optional)_: Writing and diagram skills: `human-writing` for plain prose in Slack messages, emails, PRs, issues, tickets, and docs; `cold-reader`, which checks that a persisted document makes sense to a reader with no project context; and `sc-mermaid`, which picks the mermaid diagram type that fits (sequence, state, ER, gantt, and more) and validates it with mmdc. Both writing skills lint drafts with [Vale](https://vale.sh) (`brew install vale`)
 - **sc-mods** _(optional)_: Claude Code mods. Draws mermaid diagrams in replies as Unicode text in the terminal, adds prompt-jump buttons above the prompt, moves shell commands into a drawer there, draws a turn line above each prompt, adds a copy button under each reply, opens a clicked file path in a reply in your terminal editor in a new tmux window, and adds `show_image` and `mermaid` tools that draw pictures and diagrams in their result rows. See [`plugins/sc-mods/README.md`](plugins/sc-mods/README.md)
@@ -94,7 +94,6 @@ The optional `sc-research` plugin adds research agents that Claude picks by desc
 
 - `sc-research-github` - Searches across GitHub to compare libraries, evaluate projects, and find issues/PRs
 - `sc-research-repo` - Fetches a library's source with opensrc and searches it for docs, APIs, and source code
-- `sc-research-web` - Searches the web for news, blogs, tutorials, and community discussions
 
 ### Project Structure
 
@@ -105,7 +104,7 @@ SimpleClaude/
 │   ├── sc-hooks/                 # Hooks plugin: auto-format, lint, tool monitoring
 │   ├── sc-output-styles/         # Output styles plugin: personality and tail-first reply styles
 │   ├── sc-extras/                # Extras plugin: review-and-refactor skill, utility commands
-│   ├── sc-research/              # Research plugin: library source, GitHub, and web agents
+│   ├── sc-research/              # Research plugin: library source and GitHub agents
 │   ├── sc-skills/                # Skills plugin: patterns, design, querying
 │   ├── sc-docs/                  # Docs plugin: writing and mermaid diagram skills
 │   └── sc-mods/                  # Mods plugin: mermaid diagrams, prompt jumps, tool drawer, reply copy
