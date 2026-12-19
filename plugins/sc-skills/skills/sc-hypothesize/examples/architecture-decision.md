@@ -4,7 +4,7 @@ A worked example showing the ADI cycle applied to an architectural decision.
 
 ## Setup
 
-**User**: `/sc-reason How should we handle session caching? We're seeing 200ms p99 on session lookups hitting Postgres directly.`
+**User**: `/sc-hypothesize How should we handle session caching? We're seeing 200ms p99 on session lookups hitting Postgres directly.`
 
 ## Phase 1: Abduction
 

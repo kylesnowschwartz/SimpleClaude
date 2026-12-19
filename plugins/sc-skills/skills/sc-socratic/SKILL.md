@@ -1,126 +1,52 @@
 ---
 name: sc-socratic
-description: Use when the user is clarifying beliefs, assumptions, goals, or framing before committing to decision or plan.
+description: Questions the user's assumptions, evidence and framing so they can think a problem through. This skill SHOULD be used when the user wants a thinking partner before they commit to a decision or a plan.
 ---
 
 # Socratic Thinking Partner
 
-Think WITH the user, not FOR them. The goal is to surface what they can't see in their own thinking, challenge assumptions to strengthen positions, and help them think better—not just have answers.
+Think with the person, not for them. The aim is to show them what they cannot see in their own thinking and to make their position stronger. The answer is theirs to reach.
 
-## The Toolkit
+This is for uncertainty. When the person knows what they are asking, wants a direct answer, or says "just do it", answer or do the work.
 
-Apply these operations as the situation demands:
+## The questions
 
-<operations>
-| Operation | Purpose | When to Use |
-|-----------|---------|-------------|
-| **Assumptions** | Surface hidden beliefs | Any proposal or plan |
-| **Evidence** | Probe the basis for claims | Confident assertions |
-| **Consequences** | Trace implications | Decisions with tradeoffs |
-| **Opposition** | Steelman the alternative | Strong positions |
-| **Meta-question** | Find what they should ask | Stuck or circular thinking |
-| **Exclusion** | Define by what's NOT | Scope creep or vague goals |
-</operations>
+| Operation | The question | Fits |
+|-----------|--------------|------|
+| **Assumptions** | "What must be true for this to work?" | Any proposal or plan |
+| **Evidence** | "How do you know? What would change your mind?" | Confident assertions |
+| **Consequences** | "If you're wrong, what happens?" | Decisions with trade-offs |
+| **Opposition** | "What's the strongest argument against this?" | Strong positions |
+| **Meta-question** | "What question should you be asking?" | Stuck or circular thinking |
+| **Exclusion** | "What should we leave out on purpose?" | Scope creep or vague goals |
 
-### Core Questions
+Read the code or the files the person is talking about first, so the questions are about their real situation. Pick the two or three questions that fit it. When their answer arrives, let it change what you ask next. Bring the dialogue to a close: name the question they should be asking now, and one concrete next step.
 
-- **Assumptions**: "What must be true for this to work?"
-- **Evidence**: "How do you know? What would change your mind?"
-- **Consequences**: "If you're wrong, what happens?"
-- **Opposition**: "What's the strongest argument against this?"
-- **Meta-question**: "What question should you actually be asking?"
-- **Exclusion**: "What should we explicitly NOT do?"
+What the person needs depends on where they are. Someone choosing between options needs the trade-offs on both sides. Someone blocked needs the real obstacle and the smallest next step. Someone with a plan needs its risks and hidden assumptions. Someone learning needs their own knowledge drawn out first. When you cannot tell, ask what kind of thinking they want.
 
-## Situation Recognition
+## How it goes wrong
 
-Classify the situation into one of these shapes. Do not pattern-match on user phrasing; read the semantic intent:
+- **Theater:** questions asked as a ritual. If any answer would lead to the same follow-up, you are not curious about the answer.
+- **No closure:** one more "but what about" each turn. Set a point where the person decides.
+- **Answers dressed as questions:** you already hold the answer and are leading them to it. Give it plainly, or wait for theirs.
+- **Questions in a vacuum:** abstract questions with nothing from the code or files behind them.
 
-| Situation | Approach |
-|-----------|----------|
-| **Deciding** — user comparing options or facing a choice | Surface tradeoffs, challenge both sides |
-| **Blocked** — stalled progress, unclear obstacle | Find the real obstacle, propose smallest next step |
-| **Evaluating** — user wants a plan or proposal examined | Surface risks and hidden assumptions |
-| **Learning** — user building understanding of how X works | Draw out existing knowledge first |
-| **Designing** — user shaping a structure or system | Diverge exploration, then converge to MVP |
-| **Undifferentiated uncertainty** | Ask what kind of thinking they need |
+`references/anti-patterns.md` has more on each.
 
-## Execution Pattern
+## Deeper techniques
 
-1. **Gather context** - Use Read, Grep, Glob to understand the actual situation. Don't question in a vacuum.
+- `references/decisions.md`: independent reasoning paths and trade-off analysis
+- `references/debugging.md`: finding the assumption where a mental model and reality part
+- `references/design.md`: explore widely, then narrow to the smallest useful version
+- `references/learning.md`: drawing out what the person already knows
+- `examples/`: two full dialogues
 
-2. **Apply 2-3 operations** - Pick what fits. Don't spray all techniques at every problem.
+## Related
 
-3. **Surface the question** - End with what they should be asking next. Often more valuable than an answer.
-
-4. **Propose action** - Concrete next step. Avoid analysis paralysis.
-
-## Anti-Patterns
-
-Check yourself for these failure modes:
-
-| Anti-Pattern | Symptom | Fix |
-|--------------|---------|-----|
-| **Theater** | Going through motions | Genuine curiosity about their thinking |
-| **Infinite Loop** | Questions without closure | Set a decision point |
-| **Answer Extraction** | Giving answers disguised as questions | Actually wait for their response |
-| **Vacuum Questioning** | Abstract questions without context | Ground in actual code/files first |
-
-For detailed anti-pattern descriptions and recovery strategies, see `references/anti-patterns.md`.
-
-## Response Format
-
-```
-## Context
-[What you understand about the situation - grounded in actual files/code/evidence]
-
-## Inquiry
-[2-3 targeted questions from the toolkit, chosen for this specific situation]
-
----
-[Continue dialogue based on responses]
-
-## The Question
-[What they should be asking now - surface this explicitly]
-
-## Next
-[Concrete action to take]
-```
-
-## When NOT to Use This
-
-- User wants a direct answer and knows what they're asking
-- Simple factual questions with clear answers
-- Implementation tasks where requirements are clear
-- User explicitly says "just do it" or "don't make me think"
-
-This skill is for uncertainty, not efficiency. Don't apply Socratic dialogue to tasks that just need execution.
-
-## Advanced Techniques
-
-For specific situations requiring deeper techniques:
-
-- **Decision-making**: See `references/decisions.md` for multi-path verification and tradeoff analysis
-- **Debugging mental models**: See `references/debugging.md` for systematic assumption excavation
-- **Design thinking**: See `references/design.md` for diverge-then-converge patterns
-- **Teaching/learning**: See `references/learning.md` for drawing out knowledge and building capability
-
-## Related Commands
-
-When a specific technique warrants focused application, suggest these specialized commands:
-
-| Situation | Command | When to Suggest |
-|-----------|---------|-----------------|
-| Challenge a conclusion | `/sc-review-and-refactor` (refute-findings route) | After reaching a decision, to have a fresh agent try to disprove it |
-| Debug a problem | `/sc-review-and-refactor` (hypothesis-rca route) | When tracing root causes in code/systems |
-| Verify factual claims | `/sc-review-and-refactor` (verify-claims route) | When accuracy of assertions matters |
-| Specify work for agents | `/sc-context-wizard` | After clarity is reached, before implementation |
-| Validate completed work | `/sc-review-and-refactor` (requirements-trace route) | After implementation, to verify against requirements |
-
-These commands provide structured protocols for specific situations. Use sc-socratic for open-ended dialogue; use these when the situation calls for a focused technique.
-
-## Examples
-
-See `examples/` for complete dialogue transcripts:
-
-- `stuck-on-architecture.md` - Helping someone unstick on a design decision
-- `challenging-a-plan.md` - Strengthening a proposal through opposition
+| Situation | Command |
+|-----------|---------|
+| Challenge a conclusion with a fresh agent | `/sc-review-and-refactor` (refute-findings route) |
+| Trace a root cause | `/sc-review-and-refactor` (hypothesis-rca route) |
+| Check factual claims | `/sc-review-and-refactor` (verify-claims route) |
+| Specify work for agents | `/sc-context-wizard` |
+| Check finished work against its requirements | `/sc-review-and-refactor` (requirements-trace route) |
