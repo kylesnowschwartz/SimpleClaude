@@ -1,6 +1,6 @@
 ---
 name: sc-claude-md-improver
-description: Audits instruction files (CLAUDE.md, AGENTS.md, .claude.local.md, rules and skills) and proposes cuts and additions. This skill SHOULD be used when the user asks to audit, tighten or update one, or asks if it is stale, too long, or written for an older model.
+description: Audits instruction files (CLAUDE.md, CLAUDE.local.md, AGENTS.md, and rule files) and proposes cuts and additions. This skill SHOULD be used when the user asks to audit, tighten or update one, or asks if it is stale, too long, or written for an older model.
 ---
 
 # Instruction File Improver
@@ -12,14 +12,13 @@ Audit instruction files, mainly CLAUDE.md and AGENTS.md, and edit them once the 
 ## Find the files, and the symlinks
 
 ```bash
-find . \( -name "CLAUDE.md" -o -name ".claude.md" -o -name ".claude.local.md" \
-  -o -name "AGENTS.md" -o -name ".agents.md" \) 2>/dev/null | head -50
-find . \( -name "CLAUDE.md" -o -name "AGENTS.md" \) -exec ls -la {} \; 2>/dev/null
+find . \( -name "CLAUDE.md" -o -name "CLAUDE.local.md" -o -name "AGENTS.md" \
+  -o -path "*/.claude/rules/*.md" \) -not -path "*/node_modules/*" -exec ls -la {} \; 2>/dev/null | head -50
 ```
 
 CLAUDE.md and AGENTS.md are often one file behind a symlink, because other coding tools read AGENTS.md. Check before you edit. Edit the link's target, and report the pair once. When both exist as separate files, their content drifts apart: say so.
 
-A CLAUDE.md in a subdirectory loads when Claude works in that path, `.claude.local.md` is personal and not shared, and `~/.claude/CLAUDE.md` applies to every project. With several files, ask which to audit. With none, say so and offer to start one.
+The project file is `CLAUDE.md` or `.claude/CLAUDE.md`. A CLAUDE.md in a subdirectory loads when Claude works in that path, `CLAUDE.local.md` is personal and not shared, a file in `.claude/rules/` loads always or for the paths in its `paths:` frontmatter, and `~/.claude/CLAUDE.md` applies to every project. Claude Code reads a project's AGENTS.md when the project has no CLAUDE.md. With several files, ask which to audit. With none, say so and offer to start one.
 
 ## What to look for
 

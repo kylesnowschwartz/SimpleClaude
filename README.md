@@ -27,7 +27,7 @@ claude plugin install sc-mods
 
 **What's included:**
 
-- **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions. Also skills for review and refactoring, clean-room design, thinking, writing, file querying and image generation, and research agents for library source and GitHub. See [`plugins/sc-core/README.md`](plugins/sc-core/README.md)
+- **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions. Also skills for review and refactoring, clean-room design, thinking and writing, and research agents for library source and GitHub. See [`plugins/sc-core/README.md`](plugins/sc-core/README.md)
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
 - **sc-mods** _(optional)_: Claude Code mods. Draws mermaid diagrams in replies as Unicode text in the terminal, adds prompt-jump buttons above the prompt, moves shell commands into a drawer there, draws a turn line above each prompt, adds a copy button under each reply, opens a clicked file path in a reply in your terminal editor in a new tmux window, and adds `show_image` and `mermaid` tools that draw pictures and diagrams in their result rows. See [`plugins/sc-mods/README.md`](plugins/sc-mods/README.md)
