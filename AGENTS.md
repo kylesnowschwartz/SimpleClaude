@@ -49,7 +49,7 @@ SimpleClaude consists of these plugins:
 - **Assess each commit: does it warrant a release?** Bug fixes and new features should trigger releases
 - Release process:
   1. Update README.md badge version
-  2. Update CLAUDE.md version
+  2. Update AGENTS.md version
   3. Update VERSION file
   4. Update `.claude-plugin/marketplace.json` (`metadata.version` + affected plugin versions in plugins array)
   5. Update `plugins/<plugin-name>/.claude-plugin/plugin.json` for affected plugins
