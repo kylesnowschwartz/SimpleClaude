@@ -1,7 +1,7 @@
 {
   "name": "simpleclaude",
   "metadata": {
-    "version": "11.0.0",
+    "version": "12.0.0",
     "description": "Practical minimalist AI assistant framework with specialized agents"
   },
   "owner": {
@@ -12,7 +12,7 @@
     {
       "name": "sc-core",
       "description": "Commands, skills and agents for everyday software work: short intent commands (explore, plan, work, review), a guided feature workflow, review and refactoring techniques, thinking and writing skills, and research agents",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
       },
@@ -36,7 +36,7 @@
     {
       "name": "sc-hooks",
       "description": "SimpleClaude hooks for auto-formatting, lint checks, and tool monitoring",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
       },
@@ -56,7 +56,7 @@
     {
       "name": "sc-output-styles",
       "description": "Curated output styles for Claude Code: personality-driven and tail-first reply styles",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
       },
@@ -76,7 +76,7 @@
     {
       "name": "sc-mods",
       "description": "Claude Code mods: draws mermaid diagrams in replies as Unicode text, jumps between prompts, and copies a reply's markdown",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
       },
