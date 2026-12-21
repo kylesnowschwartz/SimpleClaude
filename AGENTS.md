@@ -4,9 +4,9 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Critical Rules
 
-- **important** `plugins/` contains all SimpleClaude plugins (sc-core, sc-hooks, sc-output-styles, sc-extras, sc-research, sc-skills, sc-docs, sc-mods)
+- **important** `plugins/` contains all SimpleClaude plugins (sc-core, sc-hooks, sc-output-styles, sc-mods)
 - sc-core commands (sc-plan, sc-work, sc-explore, sc-review, sc-workflow) state the user's intent and the points where the person decides. Leave method, delegation, and output format to the model
-- Plugin structure: Each plugin in `plugins/` has `.claude-plugin/plugin.json`, plus optional `commands/`, `agents/`, `hooks/`, `output-styles/` directories
+- Plugin structure: Each plugin in `plugins/` has `.claude-plugin/plugin.json`, plus optional `commands/`, `skills/`, `agents/`, `hooks/`, `output-styles/` directories
 - Description metadata: Use RFC 2119 obligation language (uppercase SHOULD/MUST) in `description` fields of SKILL.md and agent frontmatter to signal activation intent to AI agents
 
 ## Testing
@@ -29,18 +29,12 @@ just test-ste
 
 SimpleClaude consists of these plugins:
 
-- **sc-core**: Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for the person's decisions
+- **sc-core**: All commands, skills and agents. Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for the person's decisions; the `sc-review-and-refactor` skill, which routes review and refactoring work to named techniques (general diff review goes to the built-in `/code-review`); clean-room design; skills for hypothesis testing, Socratic thinking, functional thinking, file querying, and image generation; the writing skills `human-writing` (per-format references, a Vale lint, an optional personal voice file) and `cold-reader` (a context-free review of persisted documents); and the research agents sc-research-repo (library source via opensrc) and sc-research-github (GitHub search via gh)
 - **sc-hooks**: Auto-formatting and lint checks (Stop), plus tool monitoring (PreToolUse: steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles**: Curated output styles — personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
-- **sc-extras**: The `sc-review-and-refactor` skill, which routes review and refactoring work to named techniques (general diff review goes to the built-in `/code-review`), plus context wizards and clean-room design
-- **sc-research**: Research agents for library source (via opensrc) and GitHub search (via gh)
-- **sc-skills**: Skills for hypothesis testing, Socratic thinking, functional thinking, file querying, and image generation
-- **sc-docs**: Writing skills: `human-writing` for plain prose (per-format references, a Vale lint, an optional personal voice file), and `cold-reader` for a context-free review of persisted documents
 - **sc-mods**: Claude Code mods, written as a TypeScript hooks module (`hooks/hooks.json` lists `{"modules": [...]}`). Draws mermaid fences in replies as Unicode text by running merman-cli, jumps between prompts from the band above the prompt, moves shell commands into a drawer in that band (`/tool-drawer on|off`), draws a dashed turn line above each prompt, copies a reply's markdown, opens a clicked file path in a reply in the terminal editor in a new tmux window, adds a `show_image` tool that draws pictures in its result row, and adds a `mermaid` tool that draws a mermaid diagram as a picture in its result row
 
 **sc-mods merman-cli**: sc-mods downloads merman-cli on first use; see [merman-cli (sc-mods)](#merman-cli-sc-mods).
-
-**Research agents**: sc-research holds sc-research-github and sc-research-repo
 
 ## Versioning
 

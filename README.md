@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Version](https://img.shields.io/badge/version-10.0.0-blue.svg)](https://github.com/kylesnowschwartz/SimpleClaude) [![GitHub issues](https://img.shields.io/github/issues/kylesnowschwartz/SimpleClaude)](https://github.com/kylesnowschwartz/SimpleClaude/issues)
 
-SimpleClaude is a set of eight Claude Code plugins for everyday software work: commands and agents for planning, building and review, hooks, output styles, skills, and mods that change Claude Code's terminal interface. Each plugin installs separately, and all of them change often, sometimes in breaking ways.
+SimpleClaude is a set of four Claude Code plugins for everyday software work: one plugin of commands, skills and agents, plus hooks, output styles, and mods that change Claude Code's terminal interface. Each plugin installs separately, and all of them change often, sometimes in breaking ways.
 
 ![A Claude Code session with the sc-mods plugin: a mermaid flowchart drawn as boxes and arrows in a reply, a copy button under each reply, a Turn 2 line above the second prompt, and a drawer above the prompt listing three shell commands with one opened to show its output](plugins/sc-mods/docs/sc-mods.png)
 
@@ -11,7 +11,7 @@ The picture shows the [sc-mods](plugins/sc-mods/README.md) plugin: a mermaid dia
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs). sc-mods needs a version that supports [mods](https://code.claude.com/docs/en/plugins/mods/overview).
-- Optional tools that some plugins call: [`gh`](https://cli.github.com) and [opensrc](https://github.com/vercel-labs/opensrc) for sc-research, [Vale](https://vale.sh) for sc-docs.
+- Optional tools that some plugins call: [`gh`](https://cli.github.com) and [opensrc](https://github.com/vercel-labs/opensrc) for the research agents in sc-core, and [Vale](https://vale.sh) for its writing skills.
 
 ## Installation
 
@@ -22,22 +22,14 @@ claude plugin marketplace add https://github.com/kylesnowschwartz/SimpleClaude
 claude plugin install sc-core
 claude plugin install sc-hooks
 claude plugin install sc-output-styles
-claude plugin install sc-extras
-claude plugin install sc-research
-claude plugin install sc-skills
-claude plugin install sc-docs
 claude plugin install sc-mods
 ```
 
 **What's included:**
 
-- **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions
+- **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions. Also skills for review and refactoring, clean-room design, thinking, writing, file querying and image generation, and research agents for library source and GitHub. See [`plugins/sc-core/README.md`](plugins/sc-core/README.md)
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
-- **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also context wizards and clean-room design
-- **sc-research** _(optional)_: Research agents for library source (via opensrc), and GitHub search (via gh)
-- **sc-skills** _(optional)_: Hypothesis testing, Socratic thinking, functional thinking, file querying, and image generation
-- **sc-docs** _(optional)_: Writing skills: `human-writing` for plain prose in Slack messages, emails, PRs, issues, tickets, and docs; and `cold-reader`, which checks that a persisted document makes sense to a reader with no project context. Both writing skills lint drafts with [Vale](https://vale.sh) (`brew install vale`)
 - **sc-mods** _(optional)_: Claude Code mods. Draws mermaid diagrams in replies as Unicode text in the terminal, adds prompt-jump buttons above the prompt, moves shell commands into a drawer there, draws a turn line above each prompt, adds a copy button under each reply, opens a clicked file path in a reply in your terminal editor in a new tmux window, and adds `show_image` and `mermaid` tools that draw pictures and diagrams in their result rows. See [`plugins/sc-mods/README.md`](plugins/sc-mods/README.md)
 
 ## Updating
@@ -61,10 +53,9 @@ claude plugin update sc-core@simpleclaude
 
 # Review and refactoring
 /code-review high my-branch               # Built-in general review: level first, then target
-/sc-extras:sc-review-and-refactor did this branch do everything the ticket asked?   # Requirements trace
-/sc-extras:sc-review-and-refactor resolve the review threads on PR 42              # PR review threads
-/sc-extras:sc-review-and-refactor why does the login test fail?                     # Root-cause analysis
-
+/sc-core:sc-review-and-refactor did this branch do everything the ticket asked?   # Requirements trace
+/sc-core:sc-review-and-refactor resolve the review threads on PR 42              # PR review threads
+/sc-core:sc-review-and-refactor why does the login test fail?                     # Root-cause analysis
 ```
 
 ## Architecture
@@ -73,25 +64,14 @@ The sc-core commands state what you want (explore, plan, work, review) and leave
 
 > Runtime configuration (environment variables) for sc-hooks is documented at [`plugins/sc-hooks/README.md`](plugins/sc-hooks/README.md).
 
-### Agent System
-
-The optional `sc-research` plugin adds research agents that Claude picks by description:
-
-- `sc-research-github` - Searches across GitHub to compare libraries, evaluate projects, and find issues/PRs
-- `sc-research-repo` - Fetches a library's source with opensrc and searches it for docs, APIs, and source code
-
 ### Project Structure
 
 ```
 SimpleClaude/
 ├── plugins/
-│   ├── sc-core/                  # Core plugin: intent commands
+│   ├── sc-core/                  # Commands, skills and research agents
 │   ├── sc-hooks/                 # Hooks plugin: auto-format, lint, tool monitoring
 │   ├── sc-output-styles/         # Output styles plugin: personality and tail-first reply styles
-│   ├── sc-extras/                # Extras plugin: review-and-refactor skill, utility commands
-│   ├── sc-research/              # Research plugin: library source and GitHub agents
-│   ├── sc-skills/                # Skills plugin: patterns, design, querying
-│   ├── sc-docs/                  # Docs plugin: writing skills
 │   └── sc-mods/                  # Mods plugin: mermaid diagrams, prompt jumps, tool drawer, reply copy
 ├── scripts/                      # Maintenance scripts
 └── README.md                     # This file
