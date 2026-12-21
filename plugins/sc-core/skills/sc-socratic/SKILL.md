@@ -35,8 +35,4 @@ What the person needs depends on where they are. Someone choosing between option
 
 | Situation | Command |
 |-----------|---------|
-| Challenge a conclusion with a fresh agent | `/sc-review-and-refactor` (refute-findings route) |
-| Trace a root cause | `/sc-review-and-refactor` (hypothesis-rca route) |
-| Check factual claims | `/sc-review-and-refactor` (verify-claims route) |
 | Specify work for agents | `/sc-context-wizard` |
-| Check finished work against its requirements | `/sc-review-and-refactor` (requirements-trace route) |

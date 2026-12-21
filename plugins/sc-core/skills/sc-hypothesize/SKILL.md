@@ -32,4 +32,3 @@ Keep the reasoning in `.agent-history/reasoning/<slug>/`, where the slug is the 
 | Situation | Next step |
 |-----------|-----------|
 | Open-ended uncertainty, no clear options | `/sc-socratic` |
-| Challenge a conclusion adversarially | `/sc-review-and-refactor` (refute-findings route) |
