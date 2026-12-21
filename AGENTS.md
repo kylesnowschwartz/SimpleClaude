@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to [Claude Code](https://github.com/anthropics/claude-code) when working with code in this repository.
+This file provides guidance to coding agents when working with code in this repository.
 
 ## Critical Rules
 
@@ -57,7 +57,7 @@ SimpleClaude consists of these plugins:
   7. Tag: `git tag vX.X.X`
   8. Push: `git push && git push --tags`
 
-`just bump` covers steps 1 and 3-5 (it does not touch CLAUDE.md), and `just release` covers steps 6-8.
+`just bump` covers steps 1 and 3-5 (it does not touch AGENTS.md), and `just release` covers steps 6-8.
 
 ## Vendored Dependencies
 
