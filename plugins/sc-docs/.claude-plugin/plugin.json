@@ -1,7 +1,7 @@
 {
   "name": "sc-docs",
   "version": "9.0.0",
-  "description": "Writing and mermaid diagram skills: plain prose for Slack, email, PRs, issues, tickets, and docs, a cold-reader review for persisted documents (both lint with vale), plus mermaid diagrams of the type that fits, validated with mmdc",
+  "description": "Writing skills: plain prose for Slack, email, PRs, issues, tickets, and docs, and a cold-reader review for persisted documents (both lint with vale)",
   "author": {
     "name": "Kyle Snow Schwartz"
   },

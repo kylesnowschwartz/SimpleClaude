@@ -78,7 +78,7 @@
     },
     {
       "name": "sc-extras",
-      "description": "Optional SimpleClaude utilities: a review-and-refactor skill that routes to named techniques, adversarial analysis, context wizards, and clean-room design",
+      "description": "Optional SimpleClaude utilities: a review-and-refactor skill that routes to named techniques, context wizards, and clean-room design",
       "version": "9.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
@@ -93,7 +93,6 @@
         "code-review",
         "refactoring",
         "root-cause-analysis",
-        "adversarial",
         "verification",
         "workflow",
         "claude-code"
@@ -121,7 +120,7 @@
     },
     {
       "name": "sc-skills",
-      "description": "Skills for thinking, file querying, image generation, and coding rules",
+      "description": "Skills for thinking, file querying, and image generation",
       "version": "9.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
@@ -137,13 +136,12 @@
         "hypothesis-testing",
         "file-querying",
         "image-generation",
-        "rules",
         "claude-code"
       ]
     },
     {
       "name": "sc-docs",
-      "description": "Writing and mermaid diagram skills: plain prose for Slack, email, PRs, issues, tickets, and docs, a cold-reader review for persisted documents (both lint with vale), plus mermaid diagrams of the type that fits, validated with mmdc",
+      "description": "Writing skills: plain prose for Slack, email, PRs, issues, tickets, and docs, and a cold-reader review for persisted documents (both lint with vale)",
       "version": "9.0.0",
       "author": {
         "name": "Kyle Snow Schwartz"
@@ -155,8 +153,6 @@
       "category": "productivity",
       "keywords": [
         "writing",
-        "mermaid",
-        "diagrams",
         "documentation",
         "claude-code"
       ]
@@ -175,8 +171,6 @@
       "category": "productivity",
       "keywords": [
         "mods",
-        "mermaid",
-        "diagrams",
         "terminal",
         "claude-code"
       ]

@@ -1,7 +1,7 @@
 {
   "name": "sc-skills",
   "version": "9.0.0",
-  "description": "Skills for thinking, file querying, image generation, and coding rules",
+  "description": "Skills for thinking, file querying, and image generation",
   "author": {
     "name": "Kyle Snow Schwartz"
   },

@@ -9,11 +9,6 @@ This file provides guidance to [Claude Code](https://github.com/anthropics/claud
 - Plugin structure: Each plugin in `plugins/` has `.claude-plugin/plugin.json`, plus optional `commands/`, `agents/`, `hooks/`, `output-styles/` directories
 - Description metadata: Use RFC 2119 obligation language (uppercase SHOULD/MUST) in `description` fields of SKILL.md and agent frontmatter to signal activation intent to AI agents
 
-## Build Commands
-
-- Preview installation: `./scripts/install.rb --dry-run`
-- Install: `./scripts/install.rb` (Interactive with prompts, backs up existing configuration)
-
 ## Testing
 
 SimpleClaude's test surface lives in the `test/` directory plus syntax checks:
@@ -37,10 +32,10 @@ SimpleClaude consists of these plugins:
 - **sc-core**: Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for the person's decisions
 - **sc-hooks**: Auto-formatting and lint checks (Stop), plus tool monitoring (PreToolUse: steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles**: Curated output styles — personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
-- **sc-extras**: The `sc-review-and-refactor` skill, which routes review and refactoring work to named techniques (general diff review goes to the built-in `/code-review`), plus adversarial analysis, context wizards, and clean-room design
+- **sc-extras**: The `sc-review-and-refactor` skill, which routes review and refactoring work to named techniques (general diff review goes to the built-in `/code-review`), plus context wizards and clean-room design
 - **sc-research**: Research agents for library source (via opensrc) and GitHub search (via gh)
-- **sc-skills**: Skills for hypothesis testing, Socratic thinking, functional thinking, file querying, image generation, and coding rules
-- **sc-docs**: Writing and diagram skills: `human-writing` for plain prose (per-format references, a Vale lint, an optional personal voice file), `cold-reader` for a context-free review of persisted documents, and `sc-mermaid`, which picks the mermaid diagram type that fits (sequence, state, ER, gantt, and more) and validates it with mmdc
+- **sc-skills**: Skills for hypothesis testing, Socratic thinking, functional thinking, file querying, and image generation
+- **sc-docs**: Writing skills: `human-writing` for plain prose (per-format references, a Vale lint, an optional personal voice file), and `cold-reader` for a context-free review of persisted documents
 - **sc-mods**: Claude Code mods, written as a TypeScript hooks module (`hooks/hooks.json` lists `{"modules": [...]}`). Draws mermaid fences in replies as Unicode text by running merman-cli, jumps between prompts from the band above the prompt, moves shell commands into a drawer in that band (`/tool-drawer on|off`), draws a dashed turn line above each prompt, copies a reply's markdown, opens a clicked file path in a reply in the terminal editor in a new tmux window, adds a `show_image` tool that draws pictures in its result row, and adds a `mermaid` tool that draws a mermaid diagram as a picture in its result row
 
 **sc-mods merman-cli**: sc-mods downloads merman-cli on first use; see [merman-cli (sc-mods)](#merman-cli-sc-mods).
@@ -105,62 +100,6 @@ This prints the pinned and latest merman versions, exits 0 when they match and 1
 3. Check diagrams live in `claude --plugin-dir plugins/sc-mods`
 4. Commit
 5. Release (`just bump` then `just release`)
-
-## Agent Tool Permissions
-
-When defining `tools` in agent frontmatter, follow the principle of least privilege while keeping agents useful.
-
-### Safe Tools (side-effect free)
-
-These tools are safe to grant liberally - they read state but don't modify it:
-
-| Tool | Purpose |
-|------|---------|
-| `Read` | Read file contents |
-| `Grep` | Search file contents |
-| `Glob` | Find files by pattern |
-| `NotebookRead` | Read Jupyter notebooks |
-| `WebSearch` | Search the web |
-| `WebFetch` | Fetch web page content |
-| `AskUserQuestion` | Request user input |
-| `BashOutput` | Read background process output |
-| `KillShell` | Terminate background processes |
-
-### Restricted Tools (modify state)
-
-Grant these only when the agent's purpose requires modification:
-
-| Tool | Purpose | Grant when |
-|------|---------|------------|
-| `Write` | Create/overwrite files | Agent generates code/docs |
-| `Edit` | Modify existing files | Agent refactors/fixes code |
-| `NotebookEdit` | Modify Jupyter notebooks | Agent works with notebooks |
-| `Bash` | Execute shell commands | Agent needs rg/fd/semtools/git |
-
-### Special Tools
-
-| Tool | Purpose | Notes |
-|------|---------|-------|
-| `Task` | Spawn sub-agents | Rarely needed in agents |
-| `Skill` | Invoke skills | Rarely needed in agents |
-| `SlashCommand` | Run slash commands | Rarely needed in agents |
-| `ExitPlanMode` | Exit plan mode | Internal use |
-
-### Recommended Sets
-
-```yaml
-# Analysis/Documentation/Research agents
-tools: Bash, Read, Grep, Glob, WebSearch, WebFetch
-
-# Test runner agents
-tools: Bash, Read, Grep, Glob
-
-# Web-only research agents
-tools: WebSearch, WebFetch
-
-# Generator agents (need to write files)
-tools: Bash, Read, Write, Edit, Grep, Glob
-```
 
 ## Development Workflow
 

@@ -34,26 +34,19 @@ claude plugin install sc-mods
 - **sc-core**: Short intent commands for planning, implementation, exploration, and review, plus a guided feature workflow that stops for your decisions
 - **sc-hooks** _(optional)_: Auto-formatting and lint checks on stop, plus tool monitoring (steers GitHub WebFetch to the `gh` CLI)
 - **sc-output-styles** _(optional)_: Curated output styles: personality-driven (Linus, Austen, Lovelace, Ousterhout, Starfleet, Mayo Clinic, Ogg) and tail-first replies for skimmers (Bottom Line, plus a Simplified Technical English variant)
-- **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also adversarial analysis, context wizards, and clean-room design
+- **sc-extras** _(optional)_: The `sc-review-and-refactor` skill, which routes review and refactoring work to a named technique (safe refactoring, test-quality review, verifying findings and claims, root-cause analysis, PR review threads); general diff review goes to the built-in `/code-review`. Also context wizards and clean-room design
 - **sc-research** _(optional)_: Research agents for library source (via opensrc), and GitHub search (via gh)
-- **sc-skills** _(optional)_: Hypothesis testing, Socratic thinking, functional thinking, file querying, image generation, and coding rules
-- **sc-docs** _(optional)_: Writing and diagram skills: `human-writing` for plain prose in Slack messages, emails, PRs, issues, tickets, and docs; `cold-reader`, which checks that a persisted document makes sense to a reader with no project context; and `sc-mermaid`, which picks the mermaid diagram type that fits (sequence, state, ER, gantt, and more) and validates it with mmdc. Both writing skills lint drafts with [Vale](https://vale.sh) (`brew install vale`)
+- **sc-skills** _(optional)_: Hypothesis testing, Socratic thinking, functional thinking, file querying, and image generation
+- **sc-docs** _(optional)_: Writing skills: `human-writing` for plain prose in Slack messages, emails, PRs, issues, tickets, and docs; and `cold-reader`, which checks that a persisted document makes sense to a reader with no project context. Both writing skills lint drafts with [Vale](https://vale.sh) (`brew install vale`)
 - **sc-mods** _(optional)_: Claude Code mods. Draws mermaid diagrams in replies as Unicode text in the terminal, adds prompt-jump buttons above the prompt, moves shell commands into a drawer there, draws a turn line above each prompt, adds a copy button under each reply, opens a clicked file path in a reply in your terminal editor in a new tmux window, and adds `show_image` and `mermaid` tools that draw pictures and diagrams in their result rows. See [`plugins/sc-mods/README.md`](plugins/sc-mods/README.md)
 
 ## Updating
 
-Refresh the marketplace, then install each plugin again:
+Refresh the marketplace, then update each plugin you installed:
 
 ```bash
 claude plugin marketplace update simpleclaude
-claude plugin install sc-core@simpleclaude
-claude plugin install sc-hooks@simpleclaude
-claude plugin install sc-output-styles@simpleclaude
-claude plugin install sc-extras@simpleclaude
-claude plugin install sc-research@simpleclaude
-claude plugin install sc-skills@simpleclaude
-claude plugin install sc-docs@simpleclaude
-claude plugin install sc-mods@simpleclaude
+claude plugin update sc-core@simpleclaude
 ```
 
 ## Quick Start
@@ -72,8 +65,6 @@ claude plugin install sc-mods@simpleclaude
 /sc-extras:sc-review-and-refactor resolve the review threads on PR 42              # PR review threads
 /sc-extras:sc-review-and-refactor why does the login test fail?                     # Root-cause analysis
 
-# Utilities
-/sc-docs:sc-mermaid auth flow             # Pick a diagram type, draw it, validate it
 ```
 
 ## Architecture
@@ -100,7 +91,7 @@ SimpleClaude/
 │   ├── sc-extras/                # Extras plugin: review-and-refactor skill, utility commands
 │   ├── sc-research/              # Research plugin: library source and GitHub agents
 │   ├── sc-skills/                # Skills plugin: patterns, design, querying
-│   ├── sc-docs/                  # Docs plugin: writing and mermaid diagram skills
+│   ├── sc-docs/                  # Docs plugin: writing skills
 │   └── sc-mods/                  # Mods plugin: mermaid diagrams, prompt jumps, tool drawer, reply copy
 ├── scripts/                      # Maintenance scripts
 └── README.md                     # This file
