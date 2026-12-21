@@ -1,6 +1,6 @@
 {
   "name": "sc-core",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "Short intent commands (explore, plan, work, review) and a guided feature workflow that stops for your decisions",
   "author": {
     "name": "Kyle Snow Schwartz"

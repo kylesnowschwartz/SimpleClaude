@@ -1,6 +1,6 @@
 {
   "name": "sc-docs",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "Writing skills: plain prose for Slack, email, PRs, issues, tickets, and docs, and a cold-reader review for persisted documents (both lint with vale)",
   "author": {
     "name": "Kyle Snow Schwartz"
