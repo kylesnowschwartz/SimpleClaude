@@ -19,11 +19,9 @@ find . \( -name "CLAUDE.md" -o -name "AGENTS.md" \) -exec ls -la {} \; 2>/dev/nu
 
 CLAUDE.md and AGENTS.md are often one file behind a symlink, because other coding tools read AGENTS.md. Check before you edit. Edit the link's target, and report the pair once. When both exist as separate files, their content drifts apart: say so.
 
-A CLAUDE.md in a subdirectory loads when Claude works in that path, `.claude.local.md` is personal and not shared, and `~/.claude/CLAUDE.md` applies to every project. With several files, ask which to audit. With none, say so and offer to start one from `references/templates.md`.
+A CLAUDE.md in a subdirectory loads when Claude works in that path, `.claude.local.md` is personal and not shared, and `~/.claude/CLAUDE.md` applies to every project. With several files, ask which to audit. With none, say so and offer to start one.
 
 ## What to look for
-
-`references/quality-criteria.md` has the full rubric. In short:
 
 | Criterion | Check |
 |-----------|-------|
@@ -55,7 +53,7 @@ Current models follow instructions closely, so text that once corrected a weak m
 
 Removals, in the order they usually pay off: rules a tool already enforces, instructions for one past task, descriptions the code already gives, long branching edge-case lists, and the older-model text above.
 
-Additions, kept few: commands and workflows found during the audit, gotchas found in the code, package relationships that imports do not show, configuration quirks, and pointers to deeper docs. `references/update-guidelines.md` has examples of what to add and what to leave out.
+Additions, kept few: commands and workflows found during the audit, gotchas found in the code, package relationships that imports do not show, configuration quirks, and pointers to deeper docs.
 
 Show each change as a diff with the file, whether it is a symlink, and one line of reason. After approval, apply the accepted diffs and report one line per file, such as `./CLAUDE.md: 3 cuts, 1 addition`.
 

@@ -31,16 +31,6 @@ What the person needs depends on where they are. Someone choosing between option
 - **Answers dressed as questions:** you already hold the answer and are leading them to it. Give it plainly, or wait for theirs.
 - **Questions in a vacuum:** abstract questions with nothing from the code or files behind them.
 
-`references/anti-patterns.md` has more on each.
-
-## Deeper techniques
-
-- `references/decisions.md`: independent reasoning paths and trade-off analysis
-- `references/debugging.md`: finding the assumption where a mental model and reality part
-- `references/design.md`: explore widely, then narrow to the smallest useful version
-- `references/learning.md`: drawing out what the person already knows
-- `examples/`: two full dialogues
-
 ## Related
 
 | Situation | Command |
