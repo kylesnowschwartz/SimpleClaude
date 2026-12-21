@@ -1,6 +1,6 @@
 {
   "name": "sc-hooks",
-  "version": "10.0.0",
+  "version": "11.0.0",
   "description": "SimpleClaude hooks for auto-formatting, lint checks, and tool monitoring",
   "author": {
     "name": "Kyle Snow Schwartz"
