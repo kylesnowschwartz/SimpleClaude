@@ -13,7 +13,6 @@ sc-mods is a Claude Code plugin that changes the terminal interface: it draws th
 | Prompt jump | `◀` and `▶` buttons scroll the conversation to your previous or next prompt. |
 | Turn lines | A dashed `Turn N` line sits above each of your prompts after the first. |
 | Copy a reply | A `⧉ copy` button under each reply copies its markdown. In the drawer, the same button copies an open command with its output. |
-| File paths | A click on a file path in a reply opens the file in your editor in a new tmux window. |
 | `show_image` tool | Claude can show picture files inline in the conversation. |
 | `mermaid` tool | Claude can draw a mermaid diagram as a picture inline in the conversation. |
 
@@ -24,11 +23,10 @@ The [reference](docs/reference.md) describes each mod in full.
 | Need | For |
 |---|---|
 | Claude Code in a terminal, in a version that supports mods | Every mod |
-| Fullscreen layout (`/tui fullscreen`) | Prompt jump and file path clicks |
+| Fullscreen layout (`/tui fullscreen`) | Prompt jump |
 | macOS, or Linux with glibc, on arm64 or x86_64 | Mermaid drawing |
 | `curl`, and `shasum` or `sha256sum` (on Linux also `xz`) | The one-time download of the diagram renderer |
 | A [Nerd Font](https://www.nerdfonts.com) | The wrench icon in the tool drawer |
-| tmux | File path clicks |
 | macOS, and a terminal that draws pictures, such as Ghostty | The `show_image` and `mermaid` tools |
 
 ## Install
@@ -64,7 +62,7 @@ The mods work without a command. Ask Claude for a diagram in a mermaid code bloc
 
 **A mod runs with your permissions.** It runs inside Claude Code and can start programs as you.
 
-- Programs it starts: merman-cli to draw diagrams; `find` and `grep` to read the session's own transcript file; `sips`, `cp`, `mkdir` and `rm` to prepare pictures; tmux and your editor for a clicked file path.
+- Programs it starts: merman-cli to draw diagrams; `find` and `grep` to read the session's own transcript file; `sips`, `cp`, `mkdir` and `rm` to prepare pictures.
 - Network: only the merman download.
 - Files it writes: only under `${XDG_CACHE_HOME:-~/.cache}/sc-mods/`. Pictures there older than 30 days are deleted when a session starts.
 - Files it shows: `show_image` reads only the files that Claude Code's permission rules or you allow.
